@@ -104,11 +104,29 @@ jobs:
       - name: Warn when the Mac build is unsigned
         if: matrix.os == 'macos-15' && env.HAS_CERT != 'true'
         run: echo "::warning::no MACOS_CERTIFICATE secret, so the Mac DMG is not Developer ID signed or notarized"
+      # The .p12 holds every identity of the login keychain; import it into a keychain of this run
+      # and sign with the Developer ID one by name (Tauri's own import takes the first identity).
+      - name: Signing keychain
+        if: matrix.os == 'macos-15' && env.HAS_CERT == 'true'
+        env:
+          P12_B64: ${{ secrets.MACOS_CERTIFICATE }}
+          P12_PASS: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          kc="$RUNNER_TEMP/sign.keychain-db"; kp="$(openssl rand -hex 16)"
+          (umask 077; printf '%s' "$P12_B64" | base64 --decode > "$RUNNER_TEMP/id.p12")
+          security create-keychain -p "$kp" "$kc"
+          security set-keychain-settings -lut 21600 "$kc"
+          security unlock-keychain -p "$kp" "$kc"
+          security import "$RUNNER_TEMP/id.p12" -k "$kc" -P "$P12_PASS" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kp" "$kc" >/dev/null
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          rm -f "$RUNNER_TEMP/id.p12"
+          id=$(security find-identity -v -p codesigning "$kc" | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"')
+          [ -n "$id" ] || { echo "::error::no Developer ID Application identity in MACOS_CERTIFICATE"; exit 1; }
+          echo "APPLE_SIGNING_IDENTITY=$id" >> "$GITHUB_ENV"
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          APPLE_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_ID }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.PUBLIK_UPDATE_KEY }}
