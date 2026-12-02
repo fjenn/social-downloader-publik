@@ -84,6 +84,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libfuse2
       - run: npm ci
+      - name: cargo-about (npm run licenses, in beforeBuildCommand)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about
       - name: Fetch sidecars
         shell: bash
         run: |
