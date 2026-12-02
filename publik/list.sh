@@ -48,7 +48,8 @@ m["slug"] = slug
 m["name"] = "Social Downloader"
 m["summary"] = "Save videos from YouTube, TikTok, Instagram, X and more. Free, no ads."
 m["alternativeTo"] = "4K Video Downloader"
-m["license"] = "AGPL-3.0-or-later"
+m["platforms"] = {"macos": True, "windows": True, "linux": True}
+m["declaredMacSignature"] = "notarized"
 if isinstance(m.get("publikApi"), dict):
     m["publikApi"]["enabled"] = False
 m["about"] = (
