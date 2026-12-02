@@ -1,8 +1,11 @@
 name: Release
 
-# Tag v<version> (or v<version>-rc.N) -> Mac universal DMG (Developer ID signed + notarized),
-# Windows x64 NSIS (unsigned), Linux x64 AppImage, collected into one DRAFT GitHub release
-# (publish it by hand after a look). Tags with "-rc." become prereleases.
+# publik edition (publik/README.md): fjenn/social-downloader's release workflow, plus publik's
+# self test on every built app, the updater signatures and latest.json, and a published release.
+# Tag v<version> (publik/release.sh) -> Mac universal DMG (Developer ID signed + notarized),
+# Windows x64 NSIS (unsigned), Linux x64 AppImage, each checked with PUBLIK_SELF_TEST=1, then one
+# GitHub release with latest.json (the app's update feed). Tags with "-rc." become prereleases.
+#   PUBLIK_UPDATE_KEY, PUBLIK_UPDATE_KEY_PASSWORD   this edition's updater key (minisign)
 # Secrets (optional; missing ones degrade the Mac build to unsigned, never fail the release):
 #   MACOS_CERTIFICATE, MACOS_CERTIFICATE_PASSWORD   Developer ID Application .p12 (base64) + password
 #   APPLE_API_KEY, APPLE_API_KEY_ID, APPLE_API_ISSUER_ID   App Store Connect key (.p8 base64) for notarytool
@@ -40,8 +43,8 @@ jobs:
           if [ "$REF_TYPE" = tag ]; then
             tag="$REF_NAME"
             version="${tag#v}"
-            if [ "${version%%-rc.*}" != "$conf" ]; then
-              echo "::error::tag $tag does not match version $conf in src-tauri/tauri.conf.json (expected v$conf or v$conf-rc.N)"; exit 1
+            if [ "$version" != "$conf" ]; then
+              echo "::error::tag $tag does not match version $conf in src-tauri/tauri.conf.json"; exit 1
             fi
             case "$tag" in *-rc.*) prerelease=true ;; esac
           fi
@@ -104,6 +107,8 @@ jobs:
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY_ID }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.PUBLIK_UPDATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.PUBLIK_UPDATE_KEY_PASSWORD }}
         with:
           args: ${{ matrix.args }}
       - name: Rename to the release convention
@@ -118,6 +123,11 @@ jobs:
             linux-x86_64) out="Social-Downloader-$VERSION-linux-x86_64.AppImage" ;;
           esac
           cp "$f" "out/$out"
+          # the updater bundle and its signature (the Mac one is the .app.tar.gz)
+          case "${{ matrix.name }}" in
+            mac-universal) u=$(find src-tauri/target -path '*bundle/macos/*.app.tar.gz' | head -1); cp "$u" "out/Social-Downloader-$VERSION-mac-universal.app.tar.gz"; cp "$u.sig" "out/Social-Downloader-$VERSION-mac-universal.app.tar.gz.sig" ;;
+            *) cp "$f.sig" "out/$out.sig" ;;
+          esac
           ls -la out
       - name: Verify Mac signature
         if: matrix.os == 'macos-15' && env.HAS_CERT == 'true'
@@ -125,6 +135,49 @@ jobs:
           app=$(find src-tauri/target -type d -path '*bundle/macos/*.app' | head -1)
           codesign --verify --deep --strict --verbose=2 "$app"
           if [ "$HAS_NOTARY" = true ]; then xcrun stapler validate "$app"; fi
+      - name: Notarize the DMG
+        if: matrix.os == 'macos-15' && env.HAS_CERT == 'true' && env.HAS_NOTARY == 'true'
+        env:
+          KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          dmg="out/Social-Downloader-$VERSION-mac-universal.dmg"
+          xcrun notarytool submit "$dmg" --key "$APPLE_API_KEY_PATH" --key-id "$KEY_ID" --issuer "$ISSUER" --wait
+          xcrun stapler staple "$dmg"
+          xcrun stapler validate "$dmg"
+      # publik edition: publik's release self test on the built app, as publik's setup guide runs it
+      - name: publik self test (Mac)
+        if: matrix.os == 'macos-15'
+        run: |
+          app=$(find src-tauri/target -type d -path '*bundle/macos/*.app' | head -1)
+          line=$(PUBLIK_SELF_TEST=1 "$app/Contents/MacOS/social-downloader" | grep 'publik self-test' | head -1)
+          echo "$line"
+          [ "$line" = "publik self-test: ok social-downloader $VERSION" ]
+      - name: publik self test (Linux)
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          img="out/Social-Downloader-$VERSION-linux-x86_64.AppImage"
+          chmod +x "$img"
+          line=$(PUBLIK_SELF_TEST=1 "$img" --appimage-extract-and-run | grep 'publik self-test' | head -1)
+          echo "$line"
+          [ "$line" = "publik self-test: ok social-downloader $VERSION" ]
+      - name: publik self test (Windows, installed as a user would)
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $want = "publik self-test: ok social-downloader $env:VERSION"
+          Start-Process -FilePath "out\Social-Downloader-$env:VERSION-windows-x64-setup.exe" -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem -Path "$env:LOCALAPPDATA", "$env:ProgramFiles" -Recurse -Filter 'social-downloader.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { throw "the installed app was not found" }
+          Write-Host "installed: $($exe.FullName)"
+          $env:PUBLIK_SELF_TEST = '1'
+          $out = Join-Path $env:RUNNER_TEMP 'selftest.txt'
+          $p = Start-Process -FilePath $exe.FullName -RedirectStandardOutput $out -PassThru -NoNewWindow
+          if (-not $p.WaitForExit(120000)) { $p.Kill(); throw "the self test did not finish in 120 s" }
+          $line = Get-Content $out | Where-Object { $_ -match 'publik self-test' } | Select-Object -First 1
+          Write-Host $line
+          if ($line -ne $want) { throw "expected '$want'" }
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}
@@ -146,11 +199,30 @@ jobs:
         with:
           path: dl
           merge-multiple: true
-      - name: Draft release
+      - name: latest.json (the update feed)
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          node - dl "$VERSION" "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG" <<'EOF'
+          const fs = require('fs');
+          const [dir, version, base] = process.argv.slice(2);
+          const prefix = `Social-Downloader-${version}`;
+          const platforms = {};
+          const add = (keys, file) => {
+            const entry = { signature: fs.readFileSync(`${dir}/${file}.sig`, 'utf8').trim(), url: `${base}/${file}` };
+            for (const k of keys) platforms[k] = entry;
+          };
+          add(['darwin-aarch64', 'darwin-x86_64'], `${prefix}-mac-universal.app.tar.gz`);
+          add(['windows-x86_64'], `${prefix}-windows-x64-setup.exe`);
+          add(['linux-x86_64'], `${prefix}-linux-x86_64.AppImage`);
+          const pub_date = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+          fs.writeFileSync(`${dir}/latest.json`, JSON.stringify({ version, notes: `Social Downloader ${version}`, pub_date, platforms }, null, 2) + '\n');
+          EOF
+          cat dl/latest.json
+      - name: Release
         run: |
           ls -la dl
           (cd dl && sha256sum Social-Downloader-* > SHA256SUMS.txt)
-          flags=(--draft --title "Social Downloader ${TAG#v}" --generate-notes)
-          [ "$PRERELEASE" = true ] && flags+=(--prerelease)
+          flags=(--title "Social Downloader ${TAG#v}" --generate-notes)
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease); else flags+=(--latest); fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" "${flags[@]}" dl/*
-          echo "::notice::draft release $TAG ready: check it, then publish by hand"

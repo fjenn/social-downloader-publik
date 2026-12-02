@@ -1,10 +1,12 @@
 <template>
   <router-view/>
   <the-toaster/>
+  <publik-gate/><!-- publik edition: Sign in with publik -->
 </template>
 
 <script setup lang="ts">
 import TheToaster from './components/TheToaster.vue';
+import PublikGate from './publik/PublikGate.vue'; // publik edition
 import { useBinariesStore } from './stores/binaries';
 import { useRouter } from 'vue-router';
 import { useToastStore } from './stores/toast';

@@ -15,6 +15,10 @@ mod state;
 mod tray;
 mod tumblr;
 mod updater;
+// publik edition: Sign in with publik and usage counting (publik/README.md)
+#[rustfmt::skip]
+mod publik;
+mod publik_gate;
 mod window;
 
 use crate::binaries::binaries_manager::BinariesManager;
@@ -50,6 +54,11 @@ pub struct FetchLimiter(pub Arc<DynamicSemaphore>);
 /// Will panic if an error occurs during tauri setup.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+  // publik edition: publik's release self test (PUBLIK_SELF_TEST=1) prints one line and exits
+  if std::env::var_os("PUBLIK_SELF_TEST").is_some() {
+    println!("{}", publik::self_test());
+    std::process::exit(0);
+  }
   updater::wait_for_previous_instance();
 
   let app = tauri::Builder::default()
@@ -88,6 +97,7 @@ pub fn run() {
       handle.manage::<SharedPreferences>(shared_preferences);
 
       create_main_window(handle, &path_handle)?;
+      publik_gate::spawn(handle); // publik edition: Sign in with publik before the app
 
       // setup i18n management
       handle.manage(I18nManager::new(handle));
@@ -163,6 +173,8 @@ pub fn run() {
       get_platform,
       path_exists,
       notify,
+      publik_gate::publik_gate_screen, // publik edition
+      publik_gate::publik_gate_press,  // publik edition
     ])
     .build(tauri::generate_context!())
     .expect("error while running tauri application");
