@@ -1,13 +1,14 @@
 .github/workflows/publik-sync.yml
 .github/workflows/release.yml
 AGENTS.md
-README.md
 publik/layer-files.txt
 publik/list.sh
 publik/README.md
 publik/release.sh
 publik/set-version.py
 publik/sync.sh
+README.md
+src-isolation/main.ts
 src-tauri/publik-app-token.txt
 src-tauri/src/lib.rs
 src-tauri/src/publik.rs

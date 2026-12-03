@@ -43,6 +43,8 @@ const allowedCommands: Set<string> = new Set([
     'plugin:window|internal_toggle_maximize',
     'plugin:window|set_theme',
     'plugin:notification|is_permission_granted',
+    'publik_gate_screen', // publik edition: Sign in with publik (src/publik/PublikGate.vue)
+    'publik_gate_press', // publik edition
 ]);
 
 window.__TAURI_ISOLATION_HOOK__ = (payload) => {
