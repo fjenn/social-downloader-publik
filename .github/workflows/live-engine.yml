@@ -1,0 +1,90 @@
+name: Live engine
+
+# Installs the engine (yt-dlp etc.) the way the app does and downloads a real
+# Instagram trial reel, on all three systems.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - src-tauri/src/binaries/**
+      - src-tauri/src/live_tests.rs
+      - .github/workflows/live-engine.yml
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    env:
+      CARGO_TERM_COLOR: always
+      TAURI_SKIP_UPDATE_CHECK: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build frontends (the Tauri build script needs them)
+        run: |
+          npm ci
+          npm run build
+      - name: Placeholder license bundle (generated only in release builds)
+        shell: bash
+        run: |
+          mkdir -p licenses
+          [ -f licenses/3rdpartylicenses.txt ] || echo placeholder > licenses/3rdpartylicenses.txt
+      - name: System dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libfuse2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - name: Install engine and check it is the latest yt-dlp
+        if: runner.os != 'Windows'
+        working-directory: src-tauri
+        run: cargo test --lib -- --ignored --exact live_tests::live_00_install_binaries --nocapture
+      - name: Download an Instagram trial reel
+        if: runner.os != 'Windows'
+        working-directory: src-tauri
+        run: cargo test --lib -- --ignored --exact live_tests::live_instagram_reel --nocapture
+      # Tauri test executables cannot start on Windows (no comctl v6 manifest:
+      # STATUS_ENTRYPOINT_NOT_FOUND), so Windows repeats the app's steps here:
+      # latest tag, SHA2-256SUMS check, the manifest's zip layout, run, download.
+      - name: Windows engine check (same steps as the app)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $h = @{ 'User-Agent' = 'social-downloader-live-test' }
+          $tag = (Invoke-RestMethod -Headers $h https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest).tag_name
+          $m = Invoke-RestMethod https://jely2002.github.io/youtube-dl-gui/manifest/manifest.json
+          $f = $m.tools.'yt-dlp'.files.'windows-x86_64'
+          $name = $f.url.Split('/')[-1]
+          $base = "https://github.com/yt-dlp/yt-dlp/releases/download/$tag"
+          $sums = [Text.Encoding]::UTF8.GetString((Invoke-WebRequest -Headers $h "$base/SHA2-256SUMS").RawContentStream.ToArray())
+          $line = ($sums -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match "\s\*?$([regex]::Escape($name))$" })
+          if (-not $line) { throw "$name missing from SHA2-256SUMS" }
+          $want = ($line -split '\s+')[0]
+          $dir = Join-Path $env:RUNNER_TEMP 'engine'; New-Item -ItemType Directory -Force $dir | Out-Null
+          $zip = Join-Path $dir $name
+          Invoke-WebRequest "$base/$name" -OutFile $zip
+          $got = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
+          if ($got -ne $want) { throw "sha256 mismatch $got vs $want" }
+          Expand-Archive $zip -DestinationPath (Join-Path $dir 'x')
+          $exe = Get-ChildItem -Recurse (Join-Path $dir 'x') -Filter $f.bundle.entry | Select-Object -First 1
+          if (-not $exe) { throw "entry $($f.bundle.entry) not in $name" }
+          $v = (& $exe.FullName --version).Trim()
+          Write-Host "LIVE windows yt-dlp installed $v, latest release $tag, layout folder=$($exe.Directory.Name) entry=$($exe.Name)"
+          if ($v -ne $tag) { throw "version $v != $tag" }
+          & $exe.FullName -q -o "$dir/reel.%(ext)s" https://www.instagram.com/reel/DgOj4LSicQX/
+          $out = Get-ChildItem $dir -Filter 'reel.*' | Select-Object -First 1
+          if (-not $out -or $out.Length -lt 100000) { throw 'reel download failed' }
+          Write-Host "LIVE windows instagram: OK $($out.Name) $([int]($out.Length/1KB))KB"

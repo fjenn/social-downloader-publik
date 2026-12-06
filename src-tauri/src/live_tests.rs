@@ -380,6 +380,24 @@ async fn live_00_install_binaries() {
   for tool in TOOLS {
     assert!(exe(tool).is_file(), "{tool} missing after install");
   }
+  // yt-dlp must be the newest GitHub release, not whatever the manifest lags at.
+  let latest: serde_json::Value = reqwest::Client::new()
+    .get("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest")
+    .header("User-Agent", "social-downloader-live-test")
+    .send()
+    .await
+    .expect("github api")
+    .json()
+    .await
+    .expect("github json");
+  let tag = latest["tag_name"].as_str().expect("tag_name").to_string();
+  let out = std::process::Command::new(exe("yt-dlp"))
+    .arg("--version")
+    .output()
+    .expect("run yt-dlp");
+  let version = String::from_utf8_lossy(&out.stdout).trim().to_string();
+  println!("LIVE yt-dlp installed {version}, latest release {tag}");
+  assert_eq!(version, tag, "installed yt-dlp is not the latest release");
 }
 
 #[tokio::test]

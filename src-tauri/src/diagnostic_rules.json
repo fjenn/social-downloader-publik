@@ -7,7 +7,8 @@
         { "kind": "substr", "value": "Sign in to confirm your age" },
         { "kind": "substr", "value": "Sign in required" },
         { "kind": "substr", "value": "login required" },
-        { "kind": "substr", "value": "private video" }
+        { "kind": "substr", "value": "private video" },
+        { "kind": "substr", "value": "isn't available to everyone" }
       ]
     },
     {

@@ -19,6 +19,10 @@ use tokio::io::AsyncWriteExt;
 const MANIFEST_URL: &str = "https://jely2002.github.io/youtube-dl-gui/manifest/manifest.json";
 const MANIFEST_SIG_URL: &str = "https://jely2002.github.io/youtube-dl-gui/manifest/manifest.sig";
 const MANIFEST_PUB_KEY: &str = "ae7988a00d92349e55ff560369e7ec6afdb4b22a7e1dbe62a6769e1f347fa073";
+/// yt-dlp is taken straight from its own GitHub releases, so a new yt-dlp
+/// reaches users within hours instead of waiting for the manifest above.
+const YTDLP_LATEST_API: &str = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest";
+const YTDLP_DOWNLOAD_BASE: &str = "https://github.com/yt-dlp/yt-dlp/releases/download";
 
 type AnyError = Box<dyn std::error::Error + Send + Sync + 'static>;
 
@@ -102,6 +106,49 @@ pub struct BinariesManager<R: Runtime = Wry> {
   /// Serialises installs: the startup sync and the frontend's
   /// `binaries_ensure` wait for each other instead of racing.
   install_lock: tokio::sync::Mutex<()>,
+}
+
+/// Parses `SHA2-256SUMS` ("<hash>  <file>" per line) and points every file of
+/// `template` at release `tag`. Fails if any file is missing from the sums.
+fn ytdlp_entry_for_release(
+  template: &ToolInfo,
+  tag: &str,
+  sums: &str,
+) -> Result<ToolInfo, AnyError> {
+  let hashes: HashMap<&str, &str> = sums
+    .lines()
+    .filter_map(|line| {
+      let mut parts = line.split_whitespace();
+      let hash = parts.next()?;
+      let file = parts.next()?.trim_start_matches('*');
+      (hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit())).then_some((file, hash))
+    })
+    .collect();
+  let mut files = HashMap::new();
+  for (platform, file) in &template.files {
+    let name = file.url.rsplit('/').next().unwrap_or_default();
+    let Some(hash) = hashes.get(name) else {
+      return Err(format!("{name} missing from yt-dlp {tag} SHA2-256SUMS").into());
+    };
+    files.insert(
+      platform.clone(),
+      FileInfo {
+        url: format!("{YTDLP_DOWNLOAD_BASE}/{tag}/{name}"),
+        sha256: (*hash).to_string(),
+        entry: file.entry.clone(),
+        bundle: file.bundle.as_ref().map(|b| BundleInfo {
+          keep_folder: b.keep_folder,
+          folder_name: b.folder_name.clone(),
+          entry: b.entry.clone(),
+          rename_entry_to: b.rename_entry_to.clone(),
+        }),
+      },
+    );
+  }
+  Ok(ToolInfo {
+    version: tag.to_string(),
+    files,
+  })
 }
 
 impl<R: Runtime> BinariesManager<R> {
@@ -199,7 +246,7 @@ impl<R: Runtime> BinariesManager<R> {
     }
     let arch = Self::current_platform();
 
-    let manifest = self.fetch_manifest().await?;
+    let manifest = self.fetch_manifest_with_latest_ytdlp().await?;
     let plan = self.build_plan(&manifest, &meta, &arch, None).await?;
     let tools: Vec<String> = plan.iter().map(|(n, _)| (*n).to_string()).collect();
 
@@ -231,7 +278,7 @@ impl<R: Runtime> BinariesManager<R> {
     }
     let arch = Self::current_platform();
 
-    let manifest = self.fetch_manifest().await?;
+    let manifest = self.fetch_manifest_with_latest_ytdlp().await?;
     let plan = self.build_plan(&manifest, &meta, &arch, allow).await?;
     if plan.is_empty() {
       return Ok(());
@@ -372,6 +419,59 @@ impl<R: Runtime> BinariesManager<R> {
       stage: stage.to_string(),
       error: msg,
     })
+  }
+
+  /// The manifest, with its yt-dlp entry swapped for yt-dlp's latest GitHub
+  /// release when that is reachable. Falls back to the manifest's entry.
+  async fn fetch_manifest_with_latest_ytdlp(&self) -> Result<Manifest, AnyError> {
+    let mut manifest = self.fetch_manifest().await?;
+    if let Some(template) = manifest.tools.get("yt-dlp") {
+      match self.latest_ytdlp(template).await {
+        Ok(Some(latest)) => {
+          manifest.tools.insert("yt-dlp".to_string(), latest);
+        }
+        Ok(None) => {}
+        Err(e) => tracing::warn!("yt-dlp latest release check failed, using manifest: {e}"),
+      }
+    }
+    Ok(manifest)
+  }
+
+  /// Builds a yt-dlp entry for the latest GitHub release, reusing the
+  /// manifest entry's per-platform file names and bundle layout. Hashes come
+  /// from the release's SHA2-256SUMS. `None` when the manifest is current.
+  async fn latest_ytdlp(&self, template: &ToolInfo) -> Result<Option<ToolInfo>, AnyError> {
+    #[derive(Deserialize)]
+    struct Release {
+      tag_name: String,
+    }
+    let release: Release = self
+      .client
+      .get(YTDLP_LATEST_API)
+      .header("User-Agent", "social-downloader")
+      .header("Accept", "application/vnd.github+json")
+      .send()
+      .await?
+      .error_for_status()?
+      .json()
+      .await?;
+    let tag = release.tag_name;
+    if tag.is_empty() || !tag.chars().all(|c| c.is_ascii_alphanumeric() || c == '.') {
+      return Err(format!("unexpected yt-dlp tag {tag:?}").into());
+    }
+    if tag == template.version {
+      return Ok(None);
+    }
+    let sums = self
+      .client
+      .get(format!("{YTDLP_DOWNLOAD_BASE}/{tag}/SHA2-256SUMS"))
+      .header("User-Agent", "social-downloader")
+      .send()
+      .await?
+      .error_for_status()?
+      .text()
+      .await?;
+    Ok(Some(ytdlp_entry_for_release(template, &tag, &sums)?))
   }
 
   async fn fetch_manifest(&self) -> Result<Manifest, AnyError> {
@@ -560,5 +660,56 @@ impl<R: Runtime> BinariesManager<R> {
     let _ = fs::remove_dir_all(bundle_root).await;
 
     Ok(())
+  }
+}
+
+#[cfg(test)]
+mod ytdlp_release_tests {
+  use super::*;
+
+  fn template() -> ToolInfo {
+    let mut files = HashMap::new();
+    files.insert(
+      "darwin-aarch64".to_string(),
+      FileInfo {
+        url: format!("{YTDLP_DOWNLOAD_BASE}/2026.11.23/yt-dlp_macos.zip"),
+        sha256: "old".into(),
+        entry: None,
+        bundle: Some(BundleInfo {
+          keep_folder: true,
+          folder_name: Some("yt-dlp_macos".into()),
+          entry: "yt-dlp_macos".into(),
+          rename_entry_to: Some("yt-dlp".into()),
+        }),
+      },
+    );
+    ToolInfo {
+      version: "2026.11.23".into(),
+      files,
+    }
+  }
+
+  #[test]
+  fn rewrites_url_and_hash_for_new_tag() {
+    let h = "a".repeat(64);
+    let sums = format!("{h}  yt-dlp_macos.zip\n{}  yt-dlp.exe\n", "b".repeat(64));
+    let info = ytdlp_entry_for_release(&template(), "2026.12.06", &sums).unwrap();
+    let f = &info.files["darwin-aarch64"];
+    assert_eq!(info.version, "2026.12.06");
+    assert_eq!(
+      f.url,
+      format!("{YTDLP_DOWNLOAD_BASE}/2026.12.06/yt-dlp_macos.zip")
+    );
+    assert_eq!(f.sha256, h);
+    assert_eq!(
+      f.bundle.as_ref().unwrap().rename_entry_to.as_deref(),
+      Some("yt-dlp")
+    );
+  }
+
+  #[test]
+  fn fails_when_file_missing_from_sums() {
+    let sums = format!("{}  yt-dlp.exe\n", "b".repeat(64));
+    assert!(ytdlp_entry_for_release(&template(), "2026.12.06", &sums).is_err());
   }
 }

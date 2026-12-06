@@ -250,8 +250,28 @@ fn sync_binaries_on_startup(app: &AppHandle) {
       Ok(tools) => tracing::info!("installed binaries on startup: {tools:?}"),
       Err(err) => tracing::warn!("startup binaries sync failed: {err}"),
     }
+    // Keep checking while the app stays open, so a long-running app picks up
+    // a new yt-dlp too. Only swaps binaries when no fetch or download runs.
+    loop {
+      tokio::time::sleep(BINARIES_RECHECK).await;
+      while crate::scheduling::dispatcher::active_jobs() > 0 || manager.is_installing() {
+        tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+      }
+      let allow_updates = app.state::<SharedConfig>().load().update.update_binaries;
+      if !allow_updates {
+        continue;
+      }
+      match manager.sync_on_startup(true).await {
+        Ok(tools) if !tools.is_empty() => tracing::info!("updated binaries: {tools:?}"),
+        Ok(_) => {}
+        Err(err) => tracing::warn!("periodic binaries sync failed: {err}"),
+      }
+    }
   });
 }
+
+/// How often a running app re-checks for newer yt-dlp and friends.
+const BINARIES_RECHECK: std::time::Duration = std::time::Duration::from_secs(4 * 60 * 60);
 
 pub fn init_autostart(app: &AppHandle) {
   let cfg_handle = app.state::<SharedConfig>();

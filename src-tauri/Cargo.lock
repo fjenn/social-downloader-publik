@@ -4331,7 +4331,7 @@ checksum = "8ed6a63f02c8539c91a8685a86f4099661ba3da017932f6ebbea6de3f0fa7c90"
 
 [[package]]
 name = "social-downloader"
-version = "1.0.2"
+version = "1.0.3"
 dependencies = [
  "arc-swap",
  "base64 0.22.1",
