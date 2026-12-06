@@ -78,7 +78,10 @@
     "applePlayback": "Converter para players da Apple",
     "language": "Idioma",
     "system": "Sistema",
-    "saveError": "Não foi possível salvar a configuração."
+    "saveError": "Não foi possível salvar a configuração.",
+    "signIn": "Entrar com",
+    "signInHint": "Só para posts que exigem login, como reels com restrição de idade",
+    "signInOff": "Desligado"
   },
   "about": {
     "title": "Sobre o {name}",
@@ -116,7 +119,7 @@
         "shortMessage": "Erro interno"
       },
       "signInRequired": {
-        "shortMessage": "É necessário efetuar login"
+        "shortMessage": "Precisa de login: escolha seu navegador em Ajustes"
       },
       "membersOnly": {
         "shortMessage": "Apenas para membros"

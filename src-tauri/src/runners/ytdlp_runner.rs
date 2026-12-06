@@ -123,6 +123,17 @@ impl YtdlpRunner {
     self
   }
 
+  /// Adds the configured browser sign-in when this URL needed it before.
+  pub fn with_sign_in_args(mut self, url: &str) -> Self {
+    if crate::runners::recovery::uses_sign_in(url) {
+      if let Some(browser) = crate::runners::recovery::sign_in_browser(&self.cfg) {
+        self.args.push("--cookies-from-browser".into());
+        self.args.push(browser.to_string());
+      }
+    }
+    self
+  }
+
   pub fn with_network_args(mut self, overrides: Option<&DownloadOverrides>) -> Self {
     let network = resolve_with_patch(
       &self.cfg.network,

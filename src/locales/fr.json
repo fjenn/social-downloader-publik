@@ -78,7 +78,10 @@
     "applePlayback": "Convertir pour les lecteurs Apple",
     "language": "Langue",
     "system": "Système",
-    "saveError": "Impossible d'enregistrer ce réglage."
+    "saveError": "Impossible d'enregistrer ce réglage.",
+    "signIn": "Se connecter via",
+    "signInHint": "Uniquement pour les publications qui exigent une connexion, comme les reels limités par âge",
+    "signInOff": "Désactivé"
   },
   "about": {
     "title": "À propos de {name}",
@@ -116,7 +119,7 @@
         "shortMessage": "Erreur interne"
       },
       "signInRequired": {
-        "shortMessage": "Connexion requise"
+        "shortMessage": "Connexion requise : choisissez votre navigateur dans Réglages"
       },
       "membersOnly": {
         "shortMessage": "Réservé aux membres"

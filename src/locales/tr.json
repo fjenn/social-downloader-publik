@@ -78,7 +78,10 @@
     "applePlayback": "Apple oynatıcıları için dönüştür",
     "language": "Dil",
     "system": "Sistem",
-    "saveError": "Ayar kaydedilemedi."
+    "saveError": "Ayar kaydedilemedi.",
+    "signIn": "Şununla giriş yap",
+    "signInHint": "Yalnızca giriş isteyen gönderiler için, örneğin yaş sınırlı reels",
+    "signInOff": "Kapalı"
   },
   "about": {
     "title": "{name} hakkında",
@@ -116,7 +119,7 @@
         "shortMessage": "Dahili hata"
       },
       "signInRequired": {
-        "shortMessage": "Giriş yapmak gerekli"
+        "shortMessage": "Giriş gerekli: Ayarlar'dan tarayıcınızı seçin"
       },
       "membersOnly": {
         "shortMessage": "Üyelere özel"

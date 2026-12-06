@@ -57,6 +57,7 @@ pub async fn build_download_runner(
   let mut runner = runner
     .with_progress_args()
     .with_network_args(overrides)
+    .with_sign_in_args(&entry.url)
     .with_subtitle_args(overrides, entry.subtitle_inventory.as_ref())
     .with_sponsorblock_args(overrides)
     .with_format_args(&entry.format, overrides)
@@ -114,6 +115,7 @@ pub async fn run_ytdlp_download(
   let mut entry = entry;
   let mut blocked_retries = 0;
   let mut mkv_fallback = false;
+  let mut recovery = crate::runners::recovery::Attempts::default();
   // yt-dlp writes each finished file's final path here for post-processing.
   let paths_file = std::env::temp_dir().join(format!("social-downloader-{}-paths.txt", entry.id));
   loop {
@@ -165,6 +167,12 @@ pub async fn run_ytdlp_download(
       tracing::info!("mp4 merge failed for {}; retrying as mkv", entry.id);
       mkv_fallback = true;
       entry = with_mkv_container(entry);
+      continue;
+    }
+    if !matches!(
+      recovery.next(&app, &entry.url, &output).await,
+      crate::runners::recovery::Recovery::GiveUp
+    ) {
       continue;
     }
 

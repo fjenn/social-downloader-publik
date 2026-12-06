@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Social Downloader",
   "mainBinaryName": "social-downloader",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "identifier": "tech.opena.socialdownloader",
   "build": {
     "beforeDevCommand": "npm run build:isolation && npm run dev",

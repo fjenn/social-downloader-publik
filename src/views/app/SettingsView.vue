@@ -47,6 +47,14 @@
         />
       </settings-row>
 
+      <settings-row :label="t('settings.signIn')" :hint="t('settings.signInHint')">
+        <label for="sign-in-browser" class="sr-only">{{ t('settings.signIn') }}</label>
+        <select id="sign-in-browser" v-model="signInBrowser" class="select select-sm rounded-full w-32">
+          <option value="none">{{ t('settings.signInOff') }}</option>
+          <option v-for="option in browserOptions" :key="option.value" :value="option.value">{{ option.label }}</option>
+        </select>
+      </settings-row>
+
       <settings-row :label="t('settings.language')">
         <label for="language" class="sr-only">{{ t('settings.language') }}</label>
         <select id="language" v-model="language" class="select select-sm rounded-full w-44">
@@ -109,6 +117,23 @@ const isMac = navigator.userAgent.includes('Mac');
 const applePlayback = computed<boolean>({
   get: () => settingsStore.settings.output.applePlayback ?? true,
   set: value => void patch({ output: { applePlayback: value } }),
+});
+
+// Browsers yt-dlp can read a sign-in from (Safari only exists on Mac).
+const browserOptions = [
+  { value: 'chrome', label: 'Chrome' },
+  ...(isMac ? [{ value: 'safari', label: 'Safari' }] : []),
+  { value: 'firefox', label: 'Firefox' },
+  { value: 'edge', label: 'Edge' },
+  { value: 'brave', label: 'Brave' },
+  { value: 'opera', label: 'Opera' },
+  { value: 'vivaldi', label: 'Vivaldi' },
+  { value: 'chromium', label: 'Chromium' },
+];
+
+const signInBrowser = computed<string>({
+  get: () => settingsStore.settings.auth.cookieBrowser || 'none',
+  set: value => void patch({ auth: { cookieBrowser: value } }),
 });
 
 const language = computed<LocaleOption>({

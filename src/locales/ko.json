@@ -78,7 +78,10 @@
     "applePlayback": "Apple 플레이어용으로 변환",
     "language": "언어",
     "system": "시스템",
-    "saveError": "설정을 저장하지 못했어요."
+    "saveError": "설정을 저장하지 못했어요.",
+    "signIn": "로그인 브라우저",
+    "signInHint": "연령 제한 릴스처럼 로그인이 필요한 게시물에만 사용",
+    "signInOff": "끄기"
   },
   "about": {
     "title": "{name} 정보",
@@ -116,7 +119,7 @@
         "shortMessage": "내부 오류"
       },
       "signInRequired": {
-        "shortMessage": "로그인 필요"
+        "shortMessage": "로그인 필요: 설정에서 브라우저를 선택하세요"
       },
       "membersOnly": {
         "shortMessage": "멤버 전용"

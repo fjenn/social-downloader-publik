@@ -78,7 +78,10 @@
     "applePlayback": "Converti per i player Apple",
     "language": "Lingua",
     "system": "Sistema",
-    "saveError": "Impossibile salvare l'impostazione."
+    "saveError": "Impossibile salvare l'impostazione.",
+    "signIn": "Accedi con",
+    "signInHint": "Solo per i post che richiedono l'accesso, come i reel con limiti di età",
+    "signInOff": "Disattivato"
   },
   "about": {
     "title": "Informazioni su {name}",
@@ -116,7 +119,7 @@
         "shortMessage": "Errore interno"
       },
       "signInRequired": {
-        "shortMessage": "È richiesto l'accesso"
+        "shortMessage": "Serve l'accesso: scegli il browser in Impostazioni"
       },
       "membersOnly": {
         "shortMessage": "Riservato ai membri"

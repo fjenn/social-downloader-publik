@@ -78,7 +78,10 @@
     "applePlayback": "Converter para leitores da Apple",
     "language": "Idioma",
     "system": "Sistema",
-    "saveError": "Não foi possível guardar a definição."
+    "saveError": "Não foi possível guardar a definição.",
+    "signIn": "Iniciar sessão com",
+    "signInHint": "Só para publicações que exigem sessão, como reels com restrição de idade",
+    "signInOff": "Desligado"
   },
   "about": {
     "title": "Sobre o {name}",
@@ -116,7 +119,7 @@
         "shortMessage": "Erro interno"
       },
       "signInRequired": {
-        "shortMessage": "Início de sessão necessário"
+        "shortMessage": "Requer sessão: escolha o navegador nas Definições"
       },
       "membersOnly": {
         "shortMessage": "Só para membros"

@@ -1,6 +1,6 @@
 [package]
 name = "social-downloader"
-version = "1.0.3"
+version = "1.0.4"
 description = "Save videos from the web. Free and open source."
 license = "AGPL-3.0-or-later"
 authors = ["opena.tech", "Jelle Glebbeek (Open Video Downloader)"]

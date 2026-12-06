@@ -78,7 +78,10 @@
     "applePlayback": "Konverter for Apple-avspillere",
     "language": "Språk",
     "system": "System",
-    "saveError": "Kunne ikke lagre innstillingen."
+    "saveError": "Kunne ikke lagre innstillingen.",
+    "signIn": "Logg inn med",
+    "signInHint": "Bare for innlegg som krever innlogging, som aldersbegrensede reels",
+    "signInOff": "Av"
   },
   "about": {
     "title": "Om {name}",
@@ -116,7 +119,7 @@
         "shortMessage": "Intern feil"
       },
       "signInRequired": {
-        "shortMessage": "Innlogging kreves"
+        "shortMessage": "Krever innlogging: velg nettleser i Innstillinger"
       },
       "membersOnly": {
         "shortMessage": "Kun tilgjengelig for medlemmer"

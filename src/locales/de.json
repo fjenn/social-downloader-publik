@@ -78,7 +78,10 @@
     "applePlayback": "Für Apple-Player konvertieren",
     "language": "Sprache",
     "system": "System",
-    "saveError": "Einstellung konnte nicht gespeichert werden."
+    "saveError": "Einstellung konnte nicht gespeichert werden.",
+    "signIn": "Anmelden über",
+    "signInHint": "Nur für Beiträge, die eine Anmeldung brauchen, z. B. altersbeschränkte Reels",
+    "signInOff": "Aus"
   },
   "about": {
     "title": "Über {name}",
@@ -116,7 +119,7 @@
         "shortMessage": "Interner Fehler"
       },
       "signInRequired": {
-        "shortMessage": "Anmeldung erforderlich"
+        "shortMessage": "Anmeldung nötig: Browser in den Einstellungen wählen"
       },
       "membersOnly": {
         "shortMessage": "Nur für Mitglieder"

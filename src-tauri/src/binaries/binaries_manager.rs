@@ -21,7 +21,9 @@ const MANIFEST_SIG_URL: &str = "https://jely2002.github.io/youtube-dl-gui/manife
 const MANIFEST_PUB_KEY: &str = "ae7988a00d92349e55ff560369e7ec6afdb4b22a7e1dbe62a6769e1f347fa073";
 /// yt-dlp is taken straight from its own GitHub releases, so a new yt-dlp
 /// reaches users within hours instead of waiting for the manifest above.
-const YTDLP_LATEST_API: &str = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest";
+/// Redirects to `.../releases/tag/<tag>`; unlike the GitHub API it has no
+/// 60-requests-an-hour limit per address.
+const YTDLP_LATEST_PAGE: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest";
 const YTDLP_DOWNLOAD_BASE: &str = "https://github.com/yt-dlp/yt-dlp/releases/download";
 
 type AnyError = Box<dyn std::error::Error + Send + Sync + 'static>;
@@ -106,6 +108,33 @@ pub struct BinariesManager<R: Runtime = Wry> {
   /// Serialises installs: the startup sync and the frontend's
   /// `binaries_ensure` wait for each other instead of racing.
   install_lock: tokio::sync::Mutex<()>,
+}
+
+/// The newest yt-dlp release tag, read from where /releases/latest redirects.
+pub async fn latest_ytdlp_tag() -> Result<String, AnyError> {
+  let client = reqwest::Client::builder()
+    .redirect(reqwest::redirect::Policy::none())
+    .build()?;
+  let response = client
+    .get(YTDLP_LATEST_PAGE)
+    .header("User-Agent", "social-downloader")
+    .send()
+    .await?;
+  let location = response
+    .headers()
+    .get(reqwest::header::LOCATION)
+    .and_then(|v| v.to_str().ok())
+    .ok_or("no redirect from yt-dlp's latest release page")?;
+  tag_from_location(location).ok_or_else(|| format!("unexpected redirect {location}").into())
+}
+
+fn tag_from_location(location: &str) -> Option<String> {
+  let tag = location
+    .split("/releases/tag/")
+    .nth(1)?
+    .trim_end_matches('/');
+  (!tag.is_empty() && tag.chars().all(|c| c.is_ascii_alphanumeric() || c == '.'))
+    .then(|| tag.to_string())
 }
 
 /// Parses `SHA2-256SUMS` ("<hash>  <file>" per line) and points every file of
@@ -251,6 +280,40 @@ impl<R: Runtime> BinariesManager<R> {
     let tools: Vec<String> = plan.iter().map(|(n, _)| (*n).to_string()).collect();
 
     Ok(CheckResult { tools })
+  }
+
+  /// Called when a fetch or download fails: if yt-dlp has a newer release,
+  /// installs it now so the caller can retry with the fix. Checks at most once
+  /// every 10 minutes app-wide. Returns true when a new yt-dlp was installed.
+  pub async fn refresh_ytdlp_now(&self) -> bool {
+    static LAST: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+    {
+      let mut last = LAST.lock().unwrap();
+      if last.is_some_and(|t| t.elapsed() < std::time::Duration::from_secs(600)) {
+        return false;
+      }
+      *last = Some(std::time::Instant::now());
+    }
+    let tools = match self.check().await {
+      Ok(result) => result.tools,
+      Err(e) => {
+        tracing::warn!("yt-dlp refresh check failed: {e}");
+        return false;
+      }
+    };
+    if !tools.iter().any(|t| t == "yt-dlp") {
+      return false;
+    }
+    match self.ensure(Some(&["yt-dlp".to_string()])).await {
+      Ok(()) => {
+        tracing::info!("installed newer yt-dlp after a failed run");
+        true
+      }
+      Err(e) => {
+        tracing::warn!("yt-dlp refresh install failed: {e}");
+        false
+      }
+    }
   }
 
   /// Startup sync, independent of the frontend: installs missing tools, and
@@ -441,21 +504,7 @@ impl<R: Runtime> BinariesManager<R> {
   /// manifest entry's per-platform file names and bundle layout. Hashes come
   /// from the release's SHA2-256SUMS. `None` when the manifest is current.
   async fn latest_ytdlp(&self, template: &ToolInfo) -> Result<Option<ToolInfo>, AnyError> {
-    #[derive(Deserialize)]
-    struct Release {
-      tag_name: String,
-    }
-    let release: Release = self
-      .client
-      .get(YTDLP_LATEST_API)
-      .header("User-Agent", "social-downloader")
-      .header("Accept", "application/vnd.github+json")
-      .send()
-      .await?
-      .error_for_status()?
-      .json()
-      .await?;
-    let tag = release.tag_name;
+    let tag = latest_ytdlp_tag().await?;
     if tag.is_empty() || !tag.chars().all(|c| c.is_ascii_alphanumeric() || c == '.') {
       return Err(format!("unexpected yt-dlp tag {tag:?}").into());
     }
@@ -705,6 +754,19 @@ mod ytdlp_release_tests {
       f.bundle.as_ref().unwrap().rename_entry_to.as_deref(),
       Some("yt-dlp")
     );
+  }
+
+  #[test]
+  fn tag_from_release_redirect() {
+    assert_eq!(
+      tag_from_location("https://github.com/yt-dlp/yt-dlp/releases/tag/2026.12.06").as_deref(),
+      Some("2026.12.06")
+    );
+    assert_eq!(
+      tag_from_location("https://github.com/yt-dlp/yt-dlp/releases"),
+      None
+    );
+    assert_eq!(tag_from_location("https://x/releases/tag/a;rm"), None);
   }
 
   #[test]

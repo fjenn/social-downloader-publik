@@ -78,7 +78,10 @@
     "applePlayback": "轉換為 Apple 播放器格式",
     "language": "語言",
     "system": "系統",
-    "saveError": "無法儲存設定。"
+    "saveError": "無法儲存設定。",
+    "signIn": "登入方式",
+    "signInHint": "僅用於需要登入的貼文，例如有年齡限制的 Reels",
+    "signInOff": "關閉"
   },
   "about": {
     "title": "關於 {name}",
@@ -116,7 +119,7 @@
         "shortMessage": "內部錯誤"
       },
       "signInRequired": {
-        "shortMessage": "需要登入"
+        "shortMessage": "需要登入：請在設定中選擇瀏覽器"
       },
       "membersOnly": {
         "shortMessage": "僅限會員"

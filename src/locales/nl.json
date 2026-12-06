@@ -78,7 +78,10 @@
     "applePlayback": "Converteren voor Apple-spelers",
     "language": "Taal",
     "system": "Systeem",
-    "saveError": "Instelling kon niet worden opgeslagen."
+    "saveError": "Instelling kon niet worden opgeslagen.",
+    "signIn": "Inloggen via",
+    "signInHint": "Alleen voor berichten die een login vragen, zoals reels met leeftijdsgrens",
+    "signInOff": "Uit"
   },
   "about": {
     "title": "Over {name}",
@@ -116,7 +119,7 @@
         "shortMessage": "Interne fout"
       },
       "signInRequired": {
-        "shortMessage": "Aanmelding vereist"
+        "shortMessage": "Login nodig: kies je browser in Instellingen"
       },
       "membersOnly": {
         "shortMessage": "Alleen voor leden"

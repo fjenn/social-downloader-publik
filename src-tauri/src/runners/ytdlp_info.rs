@@ -56,6 +56,7 @@ pub fn build_info_runner(
     .with_input_args(overrides)
     .with_input_filter_args(overrides)
     .with_network_args(overrides)
+    .with_sign_in_args(url)
     .with_args(["-J", "--flat-playlist"])
     .with_url(url)
 }
@@ -128,6 +129,7 @@ pub async fn run_ytdlp_info_fetch(
   let error_parser = YtdlpErrorParser::new(&id, &group_id, matcher);
 
   let mut blocked_retries = 0;
+  let mut recovery = crate::runners::recovery::Attempts::default();
   let output = loop {
     let runner = build_info_runner(
       YtdlpRunner::new(app),
@@ -165,6 +167,19 @@ pub async fn run_ytdlp_info_fetch(
       tracing::info!("YouTube blocked info fetch {id}; retry {blocked_retries} in {delay:?}");
       tokio::time::sleep(delay).await;
       continue;
+    }
+    if !output.status.success() {
+      let text = format!(
+        "{}\n{}",
+        String::from_utf8_lossy(&output.stderr),
+        String::from_utf8_lossy(&output.stdout)
+      );
+      if !matches!(
+        recovery.next(app, url, &text).await,
+        crate::runners::recovery::Recovery::GiveUp
+      ) {
+        continue;
+      }
     }
     break output;
   };

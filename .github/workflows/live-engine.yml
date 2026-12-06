@@ -51,6 +51,10 @@ jobs:
         if: runner.os != 'Windows'
         working-directory: src-tauri
         run: cargo test --lib -- --ignored --exact live_tests::live_00_install_binaries --nocapture
+      - name: A failed run pulls a newer yt-dlp
+        if: runner.os != 'Windows'
+        working-directory: src-tauri
+        run: cargo test --lib -- --ignored --exact live_tests::live_01_refresh_after_failure_installs_newer_ytdlp --nocapture
       - name: Download an Instagram trial reel
         if: runner.os != 'Windows'
         working-directory: src-tauri
@@ -64,7 +68,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $h = @{ 'User-Agent' = 'social-downloader-live-test' }
-          $tag = (Invoke-RestMethod -Headers $h https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest).tag_name
+          $r = Invoke-WebRequest -Headers $h -MaximumRedirection 0 -SkipHttpErrorCheck -ErrorAction SilentlyContinue https://github.com/yt-dlp/yt-dlp/releases/latest
+          $tag = ([string]$r.Headers.Location).Split('/releases/tag/')[1]
+          if (-not $tag) { throw 'no latest tag' }
           $m = Invoke-RestMethod https://jely2002.github.io/youtube-dl-gui/manifest/manifest.json
           $f = $m.tools.'yt-dlp'.files.'windows-x86_64'
           $name = $f.url.Split('/')[-1]

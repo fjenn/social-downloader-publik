@@ -78,7 +78,10 @@
     "applePlayback": "Convert for Apple players",
     "language": "Language",
     "system": "System",
-    "saveError": "Couldn't save that setting."
+    "saveError": "Couldn't save that setting.",
+    "signIn": "Sign in with",
+    "signInHint": "Only for posts that need a login, like age-restricted reels",
+    "signInOff": "Off"
   },
   "about": {
     "title": "About {name}",
@@ -116,7 +119,7 @@
         "shortMessage": "Internal error"
       },
       "signInRequired": {
-        "shortMessage": "Sign-in required"
+        "shortMessage": "Needs a login: pick your browser in Settings"
       },
       "membersOnly": {
         "shortMessage": "Members-only"

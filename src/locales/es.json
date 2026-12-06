@@ -78,7 +78,10 @@
     "applePlayback": "Convertir para reproductores de Apple",
     "language": "Idioma",
     "system": "Sistema",
-    "saveError": "No se pudo guardar el ajuste."
+    "saveError": "No se pudo guardar el ajuste.",
+    "signIn": "Iniciar sesión con",
+    "signInHint": "Solo para publicaciones que requieren sesión, como reels con restricción de edad",
+    "signInOff": "Desactivado"
   },
   "about": {
     "title": "Acerca de {name}",
@@ -116,7 +119,7 @@
         "shortMessage": "Error interno"
       },
       "signInRequired": {
-        "shortMessage": "Requiere inicio de sesión"
+        "shortMessage": "Requiere sesión: elige tu navegador en Ajustes"
       },
       "membersOnly": {
         "shortMessage": "Solo para miembros"

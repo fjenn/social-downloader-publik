@@ -40,7 +40,7 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tracing_subscriber::filter::{LevelFilter, Targets};
 use tracing_subscriber::{fmt, prelude::*};
 
-type SharedConfig = Arc<ConfigHandle>;
+pub(crate) type SharedConfig = Arc<ConfigHandle>;
 type SharedPreferences = Arc<PreferencesHandle>;
 
 #[derive(Clone)]
@@ -271,7 +271,7 @@ fn sync_binaries_on_startup(app: &AppHandle) {
 }
 
 /// How often a running app re-checks for newer yt-dlp and friends.
-const BINARIES_RECHECK: std::time::Duration = std::time::Duration::from_secs(4 * 60 * 60);
+const BINARIES_RECHECK: std::time::Duration = std::time::Duration::from_secs(60 * 60);
 
 pub fn init_autostart(app: &AppHandle) {
   let cfg_handle = app.state::<SharedConfig>();
