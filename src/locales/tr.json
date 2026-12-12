@@ -232,5 +232,31 @@
     "empty": "Eşleşen site yok.",
     "close": "Kapat",
     "poweredBy": "Hesap gerekmez"
+  },
+  "transcript": {
+    "button": "Metin dökümü",
+    "title": "Metin dökümü",
+    "finding": "Metin dökümü aranıyor…",
+    "noCaptions": "Bu videonun altyazısı yok",
+    "localNote": "Bu bilgisayarda metne dök. Hiçbir şey yüklenmez.",
+    "localNoteFirst": "Bu bilgisayarda metne dök. Hiçbir şey yüklenmez. İlk seferde {size} boyutunda bir konuşma modeli indirilir.",
+    "transcribeHere": "Bu bilgisayarda metne dök",
+    "cancel": "İptal",
+    "stageModel": "Konuşma modeli indiriliyor… %{percent}",
+    "stageAudio": "Ses alınıyor…",
+    "stageStarting": "Metne dökülüyor…",
+    "stageTranscribing": "Metne dökülüyor… %{percent}",
+    "failed": "Metin dökümü alınamadı",
+    "noSpeech": "Bu videoda konuşma bulunamadı.",
+    "timestamps": "Zaman damgaları",
+    "save": "Kaydet",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copyFailed": "Metin dökümü kopyalanamadı",
+    "saved": "Metin dökümü kaydedildi",
+    "saveFailed": "Metin dökümü kaydedilemedi",
+    "sourceCaptions": "Altyazı",
+    "sourceAuto": "Otomatik altyazı",
+    "sourceLocal": "Bu bilgisayarda metne döküldü"
   }
 }

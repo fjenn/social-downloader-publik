@@ -51,26 +51,47 @@
 
         <div class="mt-auto pt-3 flex items-center justify-between gap-3 flex-wrap">
           <mode-toggle v-model="qualityStore.mode"/>
-          <button
-              type="button"
-              class="btn btn-primary h-11 min-h-0 px-7 rounded-full border-0 text-[15px] font-medium gap-2"
-              @click="emit('download')"
-          >
-            <arrow-down-tray-icon class="w-4.5 h-4.5"/>
-            {{ t('preview.download') }}
-          </button>
+          <div class="flex items-center gap-2">
+            <button
+                v-if="canTranscribe"
+                type="button"
+                class="h-11 px-4 rounded-full text-[15px] font-medium flex items-center gap-2 transition-colors"
+                :class="transcriptOpen ? 'bg-base-200 text-base-content' : 'text-base-content/70 hover:text-base-content hover:bg-base-200'"
+                :aria-expanded="transcriptOpen"
+                @click="transcriptOpen = !transcriptOpen"
+            >
+              <document-text-icon class="w-4.5 h-4.5"/>
+              {{ t('transcript.button') }}
+            </button>
+            <button
+                type="button"
+                class="btn btn-primary h-11 min-h-0 px-7 rounded-full border-0 text-[15px] font-medium gap-2"
+                @click="emit('download')"
+            >
+              <arrow-down-tray-icon class="w-4.5 h-4.5"/>
+              {{ t('preview.download') }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
+
+    <transcript-panel
+        v-if="transcriptOpen && canTranscribe"
+        :key="group.id"
+        :url="group.url"
+        :title="title"
+    />
   </article>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { ArrowDownTrayIcon, XMarkIcon } from '@heroicons/vue/24/outline';
+import { ArrowDownTrayIcon, DocumentTextIcon, XMarkIcon } from '@heroicons/vue/24/outline';
 import PlatformIcon from './PlatformIcon.vue';
 import ModeToggle from './ModeToggle.vue';
+import TranscriptPanel from './TranscriptPanel.vue';
 import { Group } from '../../tauri/types/group';
 import { MediaState } from '../../stores/media/state';
 import { useQualityStore } from '../../stores/quality';
@@ -82,11 +103,17 @@ const emit = defineEmits<{ download: []; close: []; retry: [] }>();
 const { t } = useI18n();
 const qualityStore = useQualityStore();
 const thumbFailed = ref(false);
+const transcriptOpen = ref(false);
+watch(() => props.group.id, () => transcriptOpen.value = false);
 
 const { platform, title, duration, source, errorReason, errorDetail } = useGroupInfo(() => props.group);
 
 const isError = computed(() => props.state === MediaState.error);
 const isLoading = computed(() => !isError.value && props.state !== MediaState.configure);
+
+// One video only: playlists and multi-item posts have no single transcript.
+const canTranscribe = computed(() => !props.group.isCombined && props.group.total <= 1
+  && (props.group.entries?.length ?? 0) <= 1);
 
 const subline = computed(() => {
   const parts: string[] = [];

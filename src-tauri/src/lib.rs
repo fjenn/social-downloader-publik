@@ -12,6 +12,7 @@ mod runners;
 mod scheduling;
 mod snapchat;
 mod state;
+mod transcript;
 mod tray;
 mod tumblr;
 mod updater;
@@ -58,6 +59,9 @@ pub fn run() {
   if std::env::var_os("PUBLIK_SELF_TEST").is_some() {
     println!("{}", publik::self_test());
     std::process::exit(0);
+  }
+  if transcript::local::self_test_from_env() {
+    return;
   }
   updater::wait_for_previous_instance();
 
@@ -173,6 +177,10 @@ pub fn run() {
       get_platform,
       path_exists,
       notify,
+      transcript::transcript_captions,
+      transcript::transcript_local,
+      transcript::transcript_cancel,
+      transcript::transcript_save,
       publik_gate::publik_gate_screen, // publik edition
       publik_gate::publik_gate_press,  // publik edition
     ])

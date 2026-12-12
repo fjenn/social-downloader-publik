@@ -232,5 +232,31 @@
     "empty": "Ingen treff.",
     "close": "Lukk",
     "poweredBy": "Ingen konto nødvendig"
+  },
+  "transcript": {
+    "button": "Transkripsjon",
+    "title": "Transkripsjon",
+    "finding": "Finner transkripsjonen…",
+    "noCaptions": "Denne videoen har ikke teksting",
+    "localNote": "Transkriber på denne datamaskinen. Ingenting lastes opp.",
+    "localNoteFirst": "Transkriber på denne datamaskinen. Ingenting lastes opp. Første gang lastes en talemodell på {size} ned.",
+    "transcribeHere": "Transkriber på denne datamaskinen",
+    "cancel": "Avbryt",
+    "stageModel": "Laster ned talemodell… {percent} %",
+    "stageAudio": "Henter lyden…",
+    "stageStarting": "Transkriberer…",
+    "stageTranscribing": "Transkriberer… {percent} %",
+    "failed": "Kunne ikke hente transkripsjonen",
+    "noSpeech": "Fant ingen tale i denne videoen.",
+    "timestamps": "Tidsstempler",
+    "save": "Lagre",
+    "copy": "Kopier",
+    "copied": "Kopiert",
+    "copyFailed": "Kunne ikke kopiere transkripsjonen",
+    "saved": "Transkripsjon lagret",
+    "saveFailed": "Kunne ikke lagre transkripsjonen",
+    "sourceCaptions": "Teksting",
+    "sourceAuto": "Automatisk teksting",
+    "sourceLocal": "Transkribert på denne datamaskinen"
   }
 }

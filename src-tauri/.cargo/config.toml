@@ -1,0 +1,10 @@
+# whisper.cpp (transcripts): build for a fixed x86-64 level instead of the
+# build machine's CPU (cross builds would otherwise get no SIMD at all and be
+# very slow; native CI builds could pick up AVX-512 users don't have).
+# The app checks for AVX2 before transcribing. Ignored on ARM.
+[env]
+GGML_NATIVE = "OFF"
+GGML_AVX = "ON"
+GGML_AVX2 = "ON"
+GGML_FMA = "ON"
+GGML_F16C = "ON"

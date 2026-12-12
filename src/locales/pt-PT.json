@@ -232,5 +232,31 @@
     "empty": "Nenhum site encontrado.",
     "close": "Fechar",
     "poweredBy": "Não é preciso conta"
+  },
+  "transcript": {
+    "button": "Transcrição",
+    "title": "Transcrição",
+    "finding": "A procurar a transcrição…",
+    "noCaptions": "Este vídeo não tem legendas",
+    "localNote": "Transcreva neste computador. Nada é enviado.",
+    "localNoteFirst": "Transcreva neste computador. Nada é enviado. Na primeira vez, é transferido um modelo de voz de {size}.",
+    "transcribeHere": "Transcrever neste computador",
+    "cancel": "Cancelar",
+    "stageModel": "A transferir o modelo de voz… {percent}%",
+    "stageAudio": "A obter o áudio…",
+    "stageStarting": "A transcrever…",
+    "stageTranscribing": "A transcrever… {percent}%",
+    "failed": "Não foi possível obter a transcrição",
+    "noSpeech": "Não foi encontrada fala neste vídeo.",
+    "timestamps": "Marcas de tempo",
+    "save": "Guardar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "Não foi possível copiar a transcrição",
+    "saved": "Transcrição guardada",
+    "saveFailed": "Não foi possível guardar a transcrição",
+    "sourceCaptions": "Legendas",
+    "sourceAuto": "Legendas automáticas",
+    "sourceLocal": "Transcrito neste computador"
   }
 }

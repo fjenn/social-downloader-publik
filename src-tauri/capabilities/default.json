@@ -27,6 +27,7 @@
       ]
     },
     "clipboard-manager:allow-read-text",
+    "clipboard-manager:allow-write-text",
     "core:window:allow-set-progress-bar",
     "core:window:allow-start-dragging",
     "core:window:allow-internal-toggle-maximize",

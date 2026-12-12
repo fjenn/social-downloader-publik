@@ -232,5 +232,31 @@
     "empty": "No hay sitios que coincidan.",
     "close": "Cerrar",
     "poweredBy": "Sin necesidad de cuenta"
+  },
+  "transcript": {
+    "button": "Transcripción",
+    "title": "Transcripción",
+    "finding": "Buscando la transcripción…",
+    "noCaptions": "Este video no tiene subtítulos",
+    "localNote": "Transcríbelo en esta computadora. No se sube nada.",
+    "localNoteFirst": "Transcríbelo en esta computadora. No se sube nada. La primera vez se descarga un modelo de voz de {size}.",
+    "transcribeHere": "Transcribir en esta computadora",
+    "cancel": "Cancelar",
+    "stageModel": "Descargando el modelo de voz… {percent} %",
+    "stageAudio": "Obteniendo el audio…",
+    "stageStarting": "Transcribiendo…",
+    "stageTranscribing": "Transcribiendo… {percent} %",
+    "failed": "No se pudo obtener la transcripción",
+    "noSpeech": "No se encontró voz en este video.",
+    "timestamps": "Marcas de tiempo",
+    "save": "Guardar",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "No se pudo copiar la transcripción",
+    "saved": "Transcripción guardada",
+    "saveFailed": "No se pudo guardar la transcripción",
+    "sourceCaptions": "Subtítulos",
+    "sourceAuto": "Subtítulos automáticos",
+    "sourceLocal": "Transcrito en esta computadora"
   }
 }

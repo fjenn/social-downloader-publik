@@ -232,5 +232,31 @@
     "empty": "沒有符合的網站。",
     "close": "關閉",
     "poweredBy": "不需要帳號"
+  },
+  "transcript": {
+    "button": "逐字稿",
+    "title": "逐字稿",
+    "finding": "正在尋找逐字稿…",
+    "noCaptions": "這部影片沒有字幕",
+    "localNote": "在這台電腦上轉錄，不會上傳任何內容。",
+    "localNoteFirst": "在這台電腦上轉錄，不會上傳任何內容。第一次會下載 {size} 的語音模型。",
+    "transcribeHere": "在這台電腦上轉錄",
+    "cancel": "取消",
+    "stageModel": "正在下載語音模型… {percent}%",
+    "stageAudio": "正在取得音訊…",
+    "stageStarting": "正在轉錄…",
+    "stageTranscribing": "正在轉錄… {percent}%",
+    "failed": "無法取得逐字稿",
+    "noSpeech": "這部影片中沒有找到語音。",
+    "timestamps": "時間戳記",
+    "save": "儲存",
+    "copy": "複製",
+    "copied": "已複製",
+    "copyFailed": "無法複製逐字稿",
+    "saved": "逐字稿已儲存",
+    "saveFailed": "無法儲存逐字稿",
+    "sourceCaptions": "字幕",
+    "sourceAuto": "自動產生的字幕",
+    "sourceLocal": "已在這台電腦上轉錄"
   }
 }

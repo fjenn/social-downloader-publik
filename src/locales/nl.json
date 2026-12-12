@@ -232,5 +232,31 @@
     "empty": "Geen sites gevonden.",
     "close": "Sluiten",
     "poweredBy": "Geen account nodig"
+  },
+  "transcript": {
+    "button": "Transcript",
+    "title": "Transcript",
+    "finding": "Transcript zoeken…",
+    "noCaptions": "Deze video heeft geen ondertitels",
+    "localNote": "Transcribeer op deze computer. Er wordt niets geüpload.",
+    "localNoteFirst": "Transcribeer op deze computer. Er wordt niets geüpload. De eerste keer wordt een spraakmodel van {size} gedownload.",
+    "transcribeHere": "Transcriberen op deze computer",
+    "cancel": "Annuleren",
+    "stageModel": "Spraakmodel downloaden… {percent}%",
+    "stageAudio": "Audio ophalen…",
+    "stageStarting": "Transcriberen…",
+    "stageTranscribing": "Transcriberen… {percent}%",
+    "failed": "Kon het transcript niet ophalen",
+    "noSpeech": "Geen spraak gevonden in deze video.",
+    "timestamps": "Tijdstempels",
+    "save": "Opslaan",
+    "copy": "Kopiëren",
+    "copied": "Gekopieerd",
+    "copyFailed": "Kon het transcript niet kopiëren",
+    "saved": "Transcript opgeslagen",
+    "saveFailed": "Kon het transcript niet opslaan",
+    "sourceCaptions": "Ondertitels",
+    "sourceAuto": "Automatische ondertitels",
+    "sourceLocal": "Getranscribeerd op deze computer"
   }
 }

@@ -232,5 +232,31 @@
     "empty": "Nessun sito corrispondente.",
     "close": "Chiudi",
     "poweredBy": "Nessun account richiesto"
+  },
+  "transcript": {
+    "button": "Trascrizione",
+    "title": "Trascrizione",
+    "finding": "Ricerca della trascrizione…",
+    "noCaptions": "Questo video non ha sottotitoli",
+    "localNote": "Trascrivilo su questo computer. Non viene caricato nulla.",
+    "localNoteFirst": "Trascrivilo su questo computer. Non viene caricato nulla. La prima volta viene scaricato un modello vocale di {size}.",
+    "transcribeHere": "Trascrivi su questo computer",
+    "cancel": "Annulla",
+    "stageModel": "Download del modello vocale… {percent}%",
+    "stageAudio": "Recupero dell'audio…",
+    "stageStarting": "Trascrizione…",
+    "stageTranscribing": "Trascrizione… {percent}%",
+    "failed": "Impossibile ottenere la trascrizione",
+    "noSpeech": "Nessun parlato trovato in questo video.",
+    "timestamps": "Orari",
+    "save": "Salva",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "copyFailed": "Impossibile copiare la trascrizione",
+    "saved": "Trascrizione salvata",
+    "saveFailed": "Impossibile salvare la trascrizione",
+    "sourceCaptions": "Sottotitoli",
+    "sourceAuto": "Sottotitoli automatici",
+    "sourceLocal": "Trascritto su questo computer"
   }
 }

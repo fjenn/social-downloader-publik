@@ -232,5 +232,31 @@
     "empty": "No matching sites.",
     "close": "Close",
     "poweredBy": "No account needed"
+  },
+  "transcript": {
+    "button": "Transcript",
+    "title": "Transcript",
+    "finding": "Finding the transcript…",
+    "noCaptions": "This video has no captions",
+    "localNote": "Transcribe it on this computer. Nothing is uploaded.",
+    "localNoteFirst": "Transcribe it on this computer. Nothing is uploaded. The first time, a {size} speech model is downloaded.",
+    "transcribeHere": "Transcribe on this computer",
+    "cancel": "Cancel",
+    "stageModel": "Downloading speech model… {percent}%",
+    "stageAudio": "Getting the audio…",
+    "stageStarting": "Transcribing…",
+    "stageTranscribing": "Transcribing… {percent}%",
+    "failed": "Couldn't get the transcript",
+    "noSpeech": "No speech was found in this video.",
+    "timestamps": "Timestamps",
+    "save": "Save",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy the transcript",
+    "saved": "Transcript saved",
+    "saveFailed": "Couldn't save the transcript",
+    "sourceCaptions": "Captions",
+    "sourceAuto": "Auto-generated captions",
+    "sourceLocal": "Transcribed on this computer"
   }
 }

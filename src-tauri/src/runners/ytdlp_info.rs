@@ -247,7 +247,11 @@ pub async fn run_ytdlp_info_fetch(
   }
 
   match parse_ytdlp_info(&stdout_text, id.clone()) {
-    Ok(media) => Ok(Some(media)),
+    Ok(media) => {
+      // Lets the Transcript box skip a second lookup of the same video.
+      crate::transcript::remember_info(url, &stdout_text);
+      Ok(Some(media))
+    }
     Err(e) => {
       let _ = app.emit(
         "media_fatal",

@@ -743,3 +743,279 @@ async fn live_site_ccc() {
   )
   .await;
 }
+
+// ---- Transcripts ----------------------------------------------------------
+// Same code paths as the Transcript box: captions through yt-dlp, otherwise
+// audio + whisper. The speech model is read from SOCIAL_DL_WHISPER_MODEL
+// (ggml-small-q8_0.bin) when set; otherwise it is downloaded once into the
+// live dir the way the app does it (download + SHA-256 check).
+
+use crate::transcript::{self, captions, local, Target, Transcript, WorkDir};
+
+async fn whisper_model() -> PathBuf {
+  if let Some(path) = std::env::var_os("SOCIAL_DL_WHISPER_MODEL") {
+    let path = PathBuf::from(path);
+    assert!(path.is_file(), "missing model {}", path.display());
+    return path;
+  }
+  static MODEL: tokio::sync::OnceCell<PathBuf> = tokio::sync::OnceCell::const_new();
+  MODEL
+    .get_or_init(|| async {
+      let started = std::time::Instant::now();
+      let path = local::download_model(
+        &live_dir().join("models"),
+        &std::sync::atomic::AtomicBool::new(false),
+        |_| {},
+      )
+      .await
+      .expect("model download");
+      eprintln!("  model ready in {:.1}s", started.elapsed().as_secs_f64());
+      path
+    })
+    .await
+    .clone()
+}
+
+async fn local_transcript(url: &str, out: &Path) -> Transcript {
+  let dir = WorkDir::new().expect("work dir");
+  let new_runner = || runner(out);
+  let audio = local::download_audio(None, &new_runner, url, &dir)
+    .await
+    .expect("audio download");
+  let pcm = local::decode_pcm(&exe("ffmpeg"), &audio).expect("decode audio");
+  let model = whisper_model().await;
+  let started = std::time::Instant::now();
+  let seconds = pcm.len() as f64 / 16_000.0;
+  let result = tokio::task::spawn_blocking(move || {
+    local::transcribe(
+      &model,
+      &pcm,
+      Arc::new(std::sync::atomic::AtomicBool::new(false)),
+      |_| {},
+    )
+  })
+  .await
+  .expect("join")
+  .expect("transcribe");
+  eprintln!(
+    "  whisper: {seconds:.0}s of audio in {:.1}s",
+    started.elapsed().as_secs_f64()
+  );
+  result
+}
+
+async fn transcript_of(url: &str, force_local: bool) -> Transcript {
+  wait_for_binaries().await;
+  let out = live_dir().join("transcripts");
+  std::fs::create_dir_all(&out).expect("out dir");
+  let page = match transcript::resolve_target(url).await.expect("resolve") {
+    Target::Media(media) => return local_transcript(&media, &out).await,
+    Target::Page(page) => page,
+  };
+  if !force_local {
+    let dir = WorkDir::new().expect("work dir");
+    let new_runner = || runner(&out);
+    let info = captions::fetch_info(None, &new_runner, &page, &dir)
+      .await
+      .expect("info");
+    if let Some(found) = captions::fetch(&new_runner, &info, &dir, &["en".into()])
+      .await
+      .expect("captions")
+    {
+      return found;
+    }
+  }
+  local_transcript(&page, &out).await
+}
+
+async fn check_transcript(name: &str, url: &str, force_local: bool) -> Transcript {
+  let t = transcript_of(url, force_local).await;
+  let text: String = t
+    .segments
+    .iter()
+    .map(|s| s.text.as_str())
+    .collect::<Vec<_>>()
+    .join(" ");
+  eprintln!(
+    "{name}: {:?} lang={:?} segments={} chars={}\n  {}",
+    t.source,
+    t.language,
+    t.segments.len(),
+    text.len(),
+    text.chars().take(240).collect::<String>()
+  );
+  assert!(!t.segments.is_empty(), "{name}: empty transcript");
+  assert!(
+    t.segments
+      .windows(2)
+      .all(|w| w[0].start <= w[1].start + 0.01),
+    "{name}: timestamps out of order"
+  );
+  t
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_transcript_youtube_captions() {
+  let t = check_transcript(
+    "youtube",
+    "https://www.youtube.com/watch?v=arj7oStGLkU",
+    false,
+  )
+  .await;
+  assert_ne!(t.source, transcript::TranscriptSource::Local);
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_transcript_youtube_short() {
+  check_transcript(
+    "youtube short",
+    "https://www.youtube.com/shorts/BGQWPY4IigY",
+    false,
+  )
+  .await;
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_transcript_youtube_local() {
+  check_transcript(
+    "youtube (whisper)",
+    "https://www.youtube.com/shorts/BGQWPY4IigY",
+    true,
+  )
+  .await;
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_transcript_tiktok() {
+  check_transcript(
+    "tiktok",
+    "https://www.tiktok.com/@hankgreen1/video/7047596209028074758",
+    false,
+  )
+  .await;
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_transcript_instagram() {
+  check_transcript(
+    "instagram",
+    "https://www.instagram.com/reel/DgOj4LSicQX/",
+    false,
+  )
+  .await;
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_transcript_x() {
+  // Music only: the right answer is "no speech".
+  let t = transcript_of(
+    "https://twitter.com/oshtru/status/1577855540407197696",
+    false,
+  )
+  .await;
+  eprintln!("x: {:?} segments={}", t.source, t.segments.len());
+  assert!(t.segments.len() <= 1, "x: invented speech {:?}", t.segments);
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_transcript_facebook() {
+  check_transcript(
+    "facebook",
+    "https://www.facebook.com/cnn/videos/10155529876156509/",
+    false,
+  )
+  .await;
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_transcript_vimeo() {
+  // Music only: the right answer is "no speech".
+  let t = transcript_of("https://vimeo.com/22439234", false).await;
+  eprintln!("vimeo: {:?} segments={}", t.source, t.segments.len());
+  assert!(
+    t.segments.len() <= 1,
+    "vimeo: invented speech {:?}",
+    t.segments
+  );
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_transcript_tumblr() {
+  check_transcript(
+    "tumblr",
+    "https://www.tumblr.com/maskofthedragon/626907179849564160/mona-talking-in-english",
+    false,
+  )
+  .await;
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_transcript_model_url_is_live() {
+  let response = reqwest::Client::new()
+    .head(local::MODEL_URL)
+    .send()
+    .await
+    .expect("head");
+  assert!(response.status().is_success(), "{}", response.status());
+  let length = response
+    .headers()
+    .get(reqwest::header::CONTENT_LENGTH)
+    .and_then(|v| v.to_str().ok())
+    .and_then(|v| v.parse::<u64>().ok());
+  assert_eq!(length, Some(local::MODEL_BYTES));
+}
+
+fn words(t: &Transcript) -> Vec<String> {
+  t.segments
+    .iter()
+    .flat_map(|s| s.text.split_whitespace())
+    .map(|w| {
+      w.trim_matches(|c: char| !c.is_alphanumeric())
+        .to_lowercase()
+    })
+    .filter(|w| !w.is_empty() && w != "laughter" && w != "applause")
+    .collect()
+}
+
+/// Word error rate (edit distance over words).
+fn wer(reference: &[String], hyp: &[String]) -> f64 {
+  let mut prev: Vec<usize> = (0..=hyp.len()).collect();
+  for (i, r) in reference.iter().enumerate() {
+    let mut cur = vec![i + 1; hyp.len() + 1];
+    for (j, h) in hyp.iter().enumerate() {
+      cur[j + 1] = (prev[j] + usize::from(r != h))
+        .min(prev[j + 1] + 1)
+        .min(cur[j] + 1);
+    }
+    prev = cur;
+  }
+  prev[hyp.len()] as f64 / reference.len().max(1) as f64
+}
+
+#[tokio::test]
+#[ignore]
+async fn live_transcript_whisper_accuracy_vs_official_captions() {
+  let url = "https://www.youtube.com/watch?v=arj7oStGLkU";
+  let official = words(&transcript_of(url, false).await);
+  let local = words(&transcript_of(url, true).await);
+  let rate = wer(&official, &local);
+  eprintln!(
+    "official words={} whisper words={} WER={:.1}%",
+    official.len(),
+    local.len(),
+    rate * 100.0
+  );
+  eprintln!("official: {}", official[..60].join(" "));
+  eprintln!("whisper : {}", local[..60].join(" "));
+  assert!(rate < 0.15, "whisper too far from official captions");
+}

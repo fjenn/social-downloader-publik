@@ -232,5 +232,31 @@
     "empty": "일치하는 사이트가 없습니다.",
     "close": "닫기",
     "poweredBy": "계정 필요 없음"
+  },
+  "transcript": {
+    "button": "스크립트",
+    "title": "스크립트",
+    "finding": "스크립트를 찾는 중…",
+    "noCaptions": "이 동영상에는 자막이 없습니다",
+    "localNote": "이 컴퓨터에서 받아쓰기합니다. 아무것도 업로드되지 않습니다.",
+    "localNoteFirst": "이 컴퓨터에서 받아쓰기합니다. 아무것도 업로드되지 않습니다. 처음에는 {size} 음성 모델을 다운로드합니다.",
+    "transcribeHere": "이 컴퓨터에서 받아쓰기",
+    "cancel": "취소",
+    "stageModel": "음성 모델 다운로드 중… {percent}%",
+    "stageAudio": "오디오 가져오는 중…",
+    "stageStarting": "받아쓰는 중…",
+    "stageTranscribing": "받아쓰는 중… {percent}%",
+    "failed": "스크립트를 가져올 수 없습니다",
+    "noSpeech": "이 동영상에서 음성을 찾지 못했습니다.",
+    "timestamps": "타임스탬프",
+    "save": "저장",
+    "copy": "복사",
+    "copied": "복사됨",
+    "copyFailed": "스크립트를 복사할 수 없습니다",
+    "saved": "스크립트를 저장했습니다",
+    "saveFailed": "스크립트를 저장할 수 없습니다",
+    "sourceCaptions": "자막",
+    "sourceAuto": "자동 생성 자막",
+    "sourceLocal": "이 컴퓨터에서 받아씀"
   }
 }

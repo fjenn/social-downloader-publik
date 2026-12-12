@@ -232,5 +232,31 @@
     "empty": "Keine passenden Seiten.",
     "close": "Schließen",
     "poweredBy": "Kein Konto nötig"
+  },
+  "transcript": {
+    "button": "Transkript",
+    "title": "Transkript",
+    "finding": "Transkript wird gesucht…",
+    "noCaptions": "Dieses Video hat keine Untertitel",
+    "localNote": "Auf diesem Computer transkribieren. Es wird nichts hochgeladen.",
+    "localNoteFirst": "Auf diesem Computer transkribieren. Es wird nichts hochgeladen. Beim ersten Mal wird ein Sprachmodell ({size}) geladen.",
+    "transcribeHere": "Auf diesem Computer transkribieren",
+    "cancel": "Abbrechen",
+    "stageModel": "Sprachmodell wird geladen… {percent} %",
+    "stageAudio": "Audio wird geladen…",
+    "stageStarting": "Wird transkribiert…",
+    "stageTranscribing": "Wird transkribiert… {percent} %",
+    "failed": "Transkript konnte nicht geladen werden",
+    "noSpeech": "In diesem Video wurde keine Sprache gefunden.",
+    "timestamps": "Zeitstempel",
+    "save": "Speichern",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Transkript konnte nicht kopiert werden",
+    "saved": "Transkript gespeichert",
+    "saveFailed": "Transkript konnte nicht gespeichert werden",
+    "sourceCaptions": "Untertitel",
+    "sourceAuto": "Automatische Untertitel",
+    "sourceLocal": "Auf diesem Computer transkribiert"
   }
 }
