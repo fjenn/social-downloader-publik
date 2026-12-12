@@ -71,7 +71,8 @@
       "../licenses/3rdpartylicenses.txt": "licenses/3rdpartylicenses.txt"
     },
     "macOS": {
-      "signingIdentity": "Developer ID Application"
+      "signingIdentity": "Developer ID Application",
+      "minimumSystemVersion": "10.15"
     },
     "windows": {
       "nsis": {
