@@ -157,6 +157,19 @@ jobs:
           app=$(find src-tauri/target -type d -path '*bundle/macos/*.app' | head -1)
           codesign --verify --deep --strict --verbose=2 "$app"
           if [ "$HAS_NOTARY" = true ]; then xcrun stapler validate "$app"; fi
+      # Styled installer (background, arrow, own volume icon) instead of Tauri's plain DMG,
+      # same as the main release script does locally.
+      - name: Styled DMG
+        if: matrix.os == 'macos-15' && env.HAS_CERT == 'true'
+        run: |
+          bundle=$(dirname "$(find src-tauri/target -type d -path '*bundle/macos/*.app' | head -1)")/..
+          dmg="out/Social-Downloader-$VERSION-mac-universal.dmg"
+          CREATE_DMG="$bundle/dmg/bundle_dmg.sh" scripts/make-dmg.sh "$bundle/macos/Social Downloader.app" "$dmg"
+          mnt=$(hdiutil attach -nobrowse -readonly "$dmg" | grep -o '/Volumes/.*' | head -1)
+          ok=1; [ -d "$mnt/.background" ] || ok=0
+          cmp -s "$mnt/.VolumeIcon.icns" src-tauri/dmg/volume.icns || ok=0
+          hdiutil detach "$mnt" -quiet
+          [ $ok = 1 ] || { echo "::error::styled DMG is missing its background or volume icon"; exit 1; }
       - name: Notarize the DMG
         if: matrix.os == 'macos-15' && env.HAS_CERT == 'true' && env.HAS_NOTARY == 'true'
         env:
