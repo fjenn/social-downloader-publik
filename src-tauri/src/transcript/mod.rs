@@ -4,6 +4,7 @@
 pub mod captions;
 pub mod local;
 mod parse;
+pub mod translate;
 
 use crate::runners::ytdlp_runner::YtdlpRunner;
 use crate::{snapchat, tumblr};
@@ -43,6 +44,10 @@ pub struct Transcript {
 #[serde(rename_all = "camelCase")]
 pub struct CaptionsResult {
   pub transcript: Option<Transcript>,
+  /// Languages the user can switch to.
+  pub tracks: Vec<captions::Track>,
+  /// The track `transcript` came from.
+  pub selected: Option<captions::Pick>,
   /// The speech model is already on this computer.
   pub model_ready: bool,
   pub model_bytes: u64,
@@ -179,17 +184,42 @@ fn preferred_languages(app: &AppHandle, ui_language: Option<String>) -> Vec<Stri
   out
 }
 
+type Captions = (
+  Option<Transcript>,
+  Vec<captions::Track>,
+  Option<captions::Pick>,
+);
+
+async fn captions_from(
+  new_runner: &(dyn Fn() -> YtdlpRunner + Sync),
+  info: &serde_json::Value,
+  dir: &WorkDir,
+  preferred: &[String],
+  wanted: Option<&captions::Pick>,
+) -> Result<Captions, String> {
+  let selected = wanted
+    .cloned()
+    .or_else(|| captions::choose(info, preferred));
+  let transcript = match &selected {
+    Some(pick) => captions::fetch(new_runner, dir, pick).await?,
+    None => None,
+  };
+  Ok((transcript, captions::tracks(info, preferred), selected))
+}
+
 /// Finds the video's own captions. `transcript: None` means it has none.
+/// `track` is the language the user picked; without it the best one is chosen.
 #[tauri::command]
 pub async fn transcript_captions(
   app: AppHandle,
   request_id: String,
   url: String,
   ui_language: Option<String>,
+  track: Option<captions::Pick>,
 ) -> Result<CaptionsResult, String> {
   let reg = Registration::new(&request_id);
-  let transcript = match resolve_target(&url).await? {
-    Target::Media(_) => None,
+  let (transcript, tracks, selected) = match resolve_target(&url).await? {
+    Target::Media(_) => (None, Vec::new(), None),
     Target::Page(page) => {
       let started = std::time::Instant::now();
       let new_runner = || YtdlpRunner::new(&app);
@@ -200,7 +230,7 @@ pub async fn transcript_captions(
         let dir = WorkDir::new()?;
         std::fs::write(dir.path().join("info.json"), info.to_string())
           .map_err(|e| e.to_string())?;
-        match captions::fetch(&new_runner, &info, &dir, &preferred).await {
+        match captions_from(&new_runner, &info, &dir, &preferred, track.as_ref()).await {
           Ok(result) => found = Some(result),
           Err(e) => tracing::info!("transcript: cached info failed ({e}); fetching again"),
         }
@@ -211,7 +241,9 @@ pub async fn transcript_captions(
           let dir = WorkDir::new()?;
           let info = captions::fetch_info(Some(&app), &new_runner, &page, &dir).await?;
           reg.check()?;
-          captions::fetch(&new_runner, &info, &dir, &preferred).await?
+          // Switching language afterwards then needs no second lookup.
+          remember_info(&page, &info.to_string());
+          captions_from(&new_runner, &info, &dir, &preferred, track.as_ref()).await?
         }
       };
       tracing::info!("transcript: captions in {:?}", started.elapsed());
@@ -221,6 +253,8 @@ pub async fn transcript_captions(
   reg.check()?;
   Ok(CaptionsResult {
     transcript,
+    tracks,
+    selected,
     model_ready: local::model_ready(&app),
     model_bytes: local::MODEL_BYTES,
   })

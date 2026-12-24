@@ -44,19 +44,28 @@ static TIME_LINE: LazyLock<Regex> = LazyLock::new(|| {
 
 fn parse_cues(body: &str) -> Vec<Segment> {
   let body = body.replace("\r\n", "\n").replace('\r', "\n");
-  let mut out = Vec::new();
-  for block in body.split("\n\n") {
-    let mut lines = block.lines();
-    let mut start = None;
-    for line in lines.by_ref() {
-      if let Some(caps) = TIME_LINE.captures(line) {
-        start = clock_seconds(&caps[1]);
-        break;
+  let mut out: Vec<Segment> = Vec::new();
+  let mut in_cue = false;
+  for line in body.lines() {
+    // A timing line starts a cue even without a blank line before it (TED's
+    // empty first cue has none).
+    if let Some(caps) = TIME_LINE.captures(line) {
+      in_cue = clock_seconds(&caps[1])
+        .map(|start| {
+          out.push(Segment {
+            start,
+            text: String::new(),
+          })
+        })
+        .is_some();
+    } else if line.is_empty() {
+      in_cue = false;
+    } else if in_cue {
+      if let Some(cue) = out.last_mut() {
+        cue.text.push_str(line);
+        cue.text.push('\n');
       }
     }
-    let Some(start) = start else { continue };
-    let text = lines.collect::<Vec<_>>().join("\n");
-    out.push(Segment { start, text });
   }
   out
 }
@@ -197,6 +206,15 @@ mod tests {
     let segs = parse_subtitles("vtt", body);
     assert_eq!(texts(&segs), ["so today", "we build things"]);
     assert!((segs[1].start - 2.28).abs() < 1e-9);
+  }
+
+  #[test]
+  fn a_cue_without_a_blank_line_before_it_keeps_its_timing_out_of_the_text() {
+    let vtt =
+      "WEBVTT\n\n00:00:00.000 --> 00:00:00.001\n \n00:00:00.645 --> 00:00:02.015\nSo in college,\n";
+    let segs = parse_subtitles("vtt", vtt);
+    assert_eq!(texts(&segs), ["So in college,"]);
+    assert_eq!(segs[0].start, 0.645);
   }
 
   #[test]

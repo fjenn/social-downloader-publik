@@ -818,11 +818,13 @@ async fn transcript_of(url: &str, force_local: bool) -> Transcript {
     let info = captions::fetch_info(None, &new_runner, &page, &dir)
       .await
       .expect("info");
-    if let Some(found) = captions::fetch(&new_runner, &info, &dir, &["en".into()])
-      .await
-      .expect("captions")
-    {
-      return found;
+    if let Some(pick) = captions::choose(&info, &["en".into()]) {
+      if let Some(found) = captions::fetch(&new_runner, &dir, &pick)
+        .await
+        .expect("captions")
+      {
+        return found;
+      }
     }
   }
   local_transcript(&page, &out).await
@@ -864,6 +866,44 @@ async fn live_transcript_youtube_captions() {
   )
   .await;
   assert_ne!(t.source, transcript::TranscriptSource::Local);
+}
+
+/// The default must be the spoken language, and the menu's other languages
+/// must really download.
+#[tokio::test]
+#[ignore]
+async fn live_transcript_language_menu() {
+  wait_for_binaries().await;
+  let out = live_dir().join("transcripts");
+  std::fs::create_dir_all(&out).expect("out dir");
+  let url = std::env::var("SOCIAL_DL_MENU_URL")
+    .unwrap_or_else(|_| "https://www.youtube.com/watch?v=arj7oStGLkU".into());
+  let dir = WorkDir::new().expect("work dir");
+  let new_runner = || runner(&out);
+  let info = captions::fetch_info(None, &new_runner, &url, &dir)
+    .await
+    .expect("info");
+  let preferred = ["de".to_string(), "en".to_string()];
+  let pick = captions::choose(&info, &preferred).expect("a default track");
+  let tracks = captions::tracks(&info, &preferred);
+  eprintln!("default {pick:?}; {} tracks", tracks.len());
+  assert!(pick.key.starts_with("en"), "default was {}", pick.key);
+  for key in [pick.key.as_str(), "de", "ar"] {
+    let Some(track) = tracks.iter().find(|t| t.key == key) else {
+      continue;
+    };
+    let pick = captions::Pick {
+      key: track.key.clone(),
+      auto: track.auto,
+    };
+    let dir = WorkDir::new().expect("work dir");
+    std::fs::write(dir.path().join("info.json"), info.to_string()).expect("info.json");
+    let found = captions::fetch(&new_runner, &dir, &pick)
+      .await
+      .expect("captions")
+      .expect("not empty");
+    eprintln!("{key}: {}", found.segments[5].text);
+  }
 }
 
 #[tokio::test]

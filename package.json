@@ -1,6 +1,6 @@
 {
   "name": "social-downloader",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
@@ -30,6 +30,7 @@
     "favicons:fetch": "node scripts/fetch-favicons.ts"
   },
   "dependencies": {
+    "@browsermt/bergamot-translator": "0.4.9",
     "@fontsource-variable/geist": "^5.3.0",
     "@heroicons/vue": "^2.2.0",
     "@tauri-apps/api": "^2.11.1",

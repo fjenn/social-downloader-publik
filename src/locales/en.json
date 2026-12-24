@@ -257,6 +257,14 @@
     "saveFailed": "Couldn't save the transcript",
     "sourceCaptions": "Captions",
     "sourceAuto": "Auto-generated captions",
-    "sourceLocal": "Transcribed on this computer"
+    "sourceLocal": "Transcribed on this computer",
+    "language": "Transcript language",
+    "trackAuto": "{language} (auto-generated)",
+    "trackTranslated": "{language} (auto-translated)",
+    "languageFailed": "Couldn't get that language",
+    "trackOriginal": "{language} (original)",
+    "translatedHere": "Translated on this computer",
+    "stageTranslator": "Downloading the translator… {percent}%",
+    "stageTranslating": "Translating… {percent}%"
   }
 }

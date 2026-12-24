@@ -4,6 +4,7 @@ use super::parse::parse_subtitles;
 use super::{Transcript, TranscriptSource, WorkDir};
 use crate::runners::youtube;
 use crate::runners::ytdlp_runner::YtdlpRunner;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::Path;
 
@@ -76,10 +77,21 @@ pub fn last_error_line(stderr: &str) -> String {
     .to_string()
 }
 
-#[derive(Debug, PartialEq)]
+/// One caption track: yt-dlp's language key, and whether YouTube & co made it
+/// by machine.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Pick {
   pub key: String,
   pub auto: bool,
+}
+
+/// A track offered in the language menu.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Track {
+  pub key: String,
+  pub auto: bool,
+  /// A machine translation of the auto-generated captions.
+  pub translated: bool,
 }
 
 fn keys(info: &Value, field: &str) -> Vec<String> {
@@ -113,46 +125,99 @@ fn find(keys: &[String], want: &str) -> Option<String> {
     .cloned()
 }
 
-/// Picks the best caption track: real captions in the spoken language, then
-/// in the user's languages, then any; otherwise the auto-generated track in
-/// the spoken language (never a machine translation of it when avoidable).
-pub fn choose(info: &Value, preferred: &[String]) -> Option<Pick> {
-  let manual = keys(info, "subtitles");
-  let auto = keys(info, "automatic_captions");
-  let spoken = info.get("language").and_then(Value::as_str);
+/// The language spoken in the video, as far as the site says.
+fn spoken(info: &Value, auto: &[String]) -> Option<String> {
+  info
+    .get("language")
+    .and_then(Value::as_str)
+    .map(str::to_string)
+    .or_else(|| {
+      auto
+        .iter()
+        .find_map(|k| k.strip_suffix("-orig"))
+        .map(str::to_string)
+    })
+}
 
-  let mut wants: Vec<&str> = Vec::new();
-  wants.extend(spoken);
-  wants.extend(preferred.iter().map(String::as_str));
-
-  if let Some(key) = wants
-    .iter()
-    .find_map(|w| find(&manual, w))
-    .or_else(|| manual.first().cloned())
-  {
-    return Some(Pick { key, auto: false });
-  }
-
-  let key = auto
+/// The auto-generated track of the speech itself, not a translation of it.
+fn original_auto(spoken: Option<&str>, auto: &[String]) -> Option<String> {
+  auto
     .iter()
     .find(|k| k.ends_with("-orig"))
     .cloned()
-    .or_else(|| spoken.and_then(|s| find(&auto, s)))
-    .or_else(|| (auto.len() <= 3).then(|| auto.first().cloned()).flatten())
-    .or_else(|| preferred.iter().find_map(|w| find(&auto, w)))
-    .or_else(|| auto.first().cloned())?;
-  Some(Pick { key, auto: true })
+    .or_else(|| spoken.and_then(|s| find(auto, s)))
+}
+
+/// Picks the default caption track: real captions in the spoken language, then
+/// real ones in the user's languages, then the auto-generated ones. A track in
+/// some other language is only used when there is nothing else (it used to be
+/// the first one alphabetically, which is Arabic on many videos).
+pub fn choose(info: &Value, preferred: &[String]) -> Option<Pick> {
+  let manual = keys(info, "subtitles");
+  let auto = keys(info, "automatic_captions");
+  let spoken = spoken(info, &auto);
+  let manual_in = |w: &str| find(&manual, w).map(|key| Pick { key, auto: false });
+  let auto_pick = |key: String| Pick { key, auto: true };
+
+  spoken
+    .as_deref()
+    .and_then(manual_in)
+    .or_else(|| preferred.iter().find_map(|w| manual_in(w)))
+    .or_else(|| original_auto(spoken.as_deref(), &auto).map(auto_pick))
+    .or_else(|| preferred.iter().find_map(|w| find(&auto, w)).map(auto_pick))
+    .or_else(|| manual.first().cloned().map(|key| Pick { key, auto: false }))
+    .or_else(|| auto.first().cloned().map(auto_pick))
+}
+
+/// Every track worth offering: all real captions, the auto-generated original,
+/// and machine translations into the user's languages (YouTube lists more
+/// than a hundred of those, so not all of them).
+pub fn tracks(info: &Value, preferred: &[String]) -> Vec<Track> {
+  let manual = keys(info, "subtitles");
+  let auto = keys(info, "automatic_captions");
+  let spoken = spoken(info, &auto);
+  let original = original_auto(spoken.as_deref(), &auto);
+
+  let mut out: Vec<Track> = manual
+    .iter()
+    .map(|key| Track {
+      key: key.clone(),
+      auto: false,
+      translated: false,
+    })
+    .collect();
+  if let Some(key) = &original {
+    out.push(Track {
+      key: key.clone(),
+      auto: true,
+      translated: false,
+    });
+  }
+  for want in preferred {
+    let Some(key) = find(&auto, want) else {
+      continue;
+    };
+    let covered = out
+      .iter()
+      .any(|t| base(t.key.trim_end_matches("-orig")) == base(&key));
+    if !covered {
+      // Without a known spoken language we can't tell which is the original.
+      let translated = original.is_some() || auto.len() > 3;
+      out.push(Track {
+        key,
+        auto: true,
+        translated,
+      });
+    }
+  }
+  out
 }
 
 pub async fn fetch(
   new_runner: &(dyn Fn() -> YtdlpRunner + Sync),
-  info: &Value,
   dir: &WorkDir,
-  preferred: &[String],
+  pick: &Pick,
 ) -> Result<Option<Transcript>, String> {
-  let Some(pick) = choose(info, preferred) else {
-    return Ok(None);
-  };
   let out = dir.path().join("sub");
   let output = new_runner()
     .with_network_args(None)
@@ -262,6 +327,43 @@ mod tests {
         key: "es-orig".into(),
         auto: true
       })
+    );
+  }
+
+  #[test]
+  fn foreign_manual_track_does_not_beat_the_spoken_language() {
+    let info = json!({
+      "language": "en",
+      "subtitles": {"ar": [{"ext":"vtt"}], "ja": [{"ext":"vtt"}]},
+      "automatic_captions": {"ar": [{"ext":"vtt"}], "en": [{"ext":"vtt"}], "en-orig": [{"ext":"vtt"}]}
+    });
+    assert_eq!(
+      choose(&info, &["en".into()]),
+      Some(Pick {
+        key: "en-orig".into(),
+        auto: true
+      })
+    );
+  }
+
+  #[test]
+  fn menu_has_real_tracks_original_and_translations_for_the_user() {
+    let info = json!({
+      "subtitles": {"ar": [{"ext":"vtt"}]},
+      "automatic_captions": {"de": [{"ext":"vtt"}], "en": [{"ext":"vtt"}], "fr": [{"ext":"vtt"}], "es-orig": [{"ext":"vtt"}]}
+    });
+    let got: Vec<(String, bool, bool)> = tracks(&info, &prefs())
+      .into_iter()
+      .map(|t| (t.key, t.auto, t.translated))
+      .collect();
+    assert_eq!(
+      got,
+      vec![
+        ("ar".into(), false, false),
+        ("es-orig".into(), true, false),
+        ("de".into(), true, true),
+        ("en".into(), true, true),
+      ]
     );
   }
 

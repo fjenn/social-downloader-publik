@@ -257,6 +257,14 @@
     "saveFailed": "Impossible d'enregistrer la transcription",
     "sourceCaptions": "Sous-titres",
     "sourceAuto": "Sous-titres automatiques",
-    "sourceLocal": "Transcrit sur cet ordinateur"
+    "sourceLocal": "Transcrit sur cet ordinateur",
+    "language": "Langue de la transcription",
+    "trackAuto": "{language} (généré automatiquement)",
+    "trackTranslated": "{language} (traduit automatiquement)",
+    "languageFailed": "Impossible d'obtenir cette langue",
+    "trackOriginal": "{language} (original)",
+    "translatedHere": "Traduit sur cet ordinateur",
+    "stageTranslator": "Téléchargement du traducteur… {percent} %",
+    "stageTranslating": "Traduction… {percent} %"
   }
 }

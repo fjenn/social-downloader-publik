@@ -257,6 +257,14 @@
     "saveFailed": "스크립트를 저장할 수 없습니다",
     "sourceCaptions": "자막",
     "sourceAuto": "자동 생성 자막",
-    "sourceLocal": "이 컴퓨터에서 받아씀"
+    "sourceLocal": "이 컴퓨터에서 받아씀",
+    "language": "스크립트 언어",
+    "trackAuto": "{language}(자동 생성)",
+    "trackTranslated": "{language}(자동 번역)",
+    "languageFailed": "해당 언어를 가져올 수 없습니다",
+    "trackOriginal": "{language} (원문)",
+    "translatedHere": "이 컴퓨터에서 번역됨",
+    "stageTranslator": "번역기 다운로드 중… {percent}%",
+    "stageTranslating": "번역 중… {percent}%"
   }
 }

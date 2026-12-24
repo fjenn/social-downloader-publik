@@ -257,6 +257,14 @@
     "saveFailed": "Transkript konnte nicht gespeichert werden",
     "sourceCaptions": "Untertitel",
     "sourceAuto": "Automatische Untertitel",
-    "sourceLocal": "Auf diesem Computer transkribiert"
+    "sourceLocal": "Auf diesem Computer transkribiert",
+    "language": "Sprache des Transkripts",
+    "trackAuto": "{language} (automatisch erstellt)",
+    "trackTranslated": "{language} (automatisch übersetzt)",
+    "languageFailed": "Diese Sprache konnte nicht geladen werden",
+    "trackOriginal": "{language} (Original)",
+    "translatedHere": "Auf diesem Computer übersetzt",
+    "stageTranslator": "Übersetzer wird geladen… {percent} %",
+    "stageTranslating": "Wird übersetzt… {percent} %"
   }
 }

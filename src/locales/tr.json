@@ -257,6 +257,14 @@
     "saveFailed": "Metin dökümü kaydedilemedi",
     "sourceCaptions": "Altyazı",
     "sourceAuto": "Otomatik altyazı",
-    "sourceLocal": "Bu bilgisayarda metne döküldü"
+    "sourceLocal": "Bu bilgisayarda metne döküldü",
+    "language": "Döküm dili",
+    "trackAuto": "{language} (otomatik oluşturuldu)",
+    "trackTranslated": "{language} (otomatik çeviri)",
+    "languageFailed": "Bu dil alınamadı",
+    "trackOriginal": "{language} (orijinal)",
+    "translatedHere": "Bu bilgisayarda çevrildi",
+    "stageTranslator": "Çevirmen indiriliyor… %{percent}",
+    "stageTranslating": "Çevriliyor… %{percent}"
   }
 }

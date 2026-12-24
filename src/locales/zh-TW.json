@@ -257,6 +257,14 @@
     "saveFailed": "無法儲存逐字稿",
     "sourceCaptions": "字幕",
     "sourceAuto": "自動產生的字幕",
-    "sourceLocal": "已在這台電腦上轉錄"
+    "sourceLocal": "已在這台電腦上轉錄",
+    "language": "逐字稿語言",
+    "trackAuto": "{language}（自動產生）",
+    "trackTranslated": "{language}（自動翻譯）",
+    "languageFailed": "無法取得該語言",
+    "trackOriginal": "{language}（原文）",
+    "translatedHere": "在這台電腦上翻譯",
+    "stageTranslator": "正在下載翻譯工具… {percent}%",
+    "stageTranslating": "翻譯中… {percent}%"
   }
 }

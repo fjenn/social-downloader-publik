@@ -257,6 +257,14 @@
     "saveFailed": "Não foi possível guardar a transcrição",
     "sourceCaptions": "Legendas",
     "sourceAuto": "Legendas automáticas",
-    "sourceLocal": "Transcrito neste computador"
+    "sourceLocal": "Transcrito neste computador",
+    "language": "Idioma da transcrição",
+    "trackAuto": "{language} (gerado automaticamente)",
+    "trackTranslated": "{language} (traduzido automaticamente)",
+    "languageFailed": "Não foi possível obter esse idioma",
+    "trackOriginal": "{language} (original)",
+    "translatedHere": "Traduzido neste computador",
+    "stageTranslator": "A transferir o tradutor… {percent}%",
+    "stageTranslating": "A traduzir… {percent}%"
   }
 }
